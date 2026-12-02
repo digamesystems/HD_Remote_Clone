@@ -1,6 +1,6 @@
 # HD Platinum RF protocol (2.4 GHz, nRF24)
 
-> **TL;DR** (summary checked 2026-11-26): the remote's radio is an nRF24 at 2 Mbps on channels 33/52/71 in rotation, with address `E7E7E7`, CRC-16 and auto-ack off. Its payload is a static 5 bytes, `ID0 ID1 MODE GROUP ACTION`, with no rolling code. The air settings are from spitcool's research, and our sniffs confirmed them on ch 33. A red-mode arrow sends the **wake** `ID 01 00 80` while held; the shade needs it alongside the IR and accepts it from any ID. **Group commands** (`ID 20 <group> A1/A2`, then a `21/22` release tail; `A3/A4` and `23/24` with the remote's A/B slider on B) work only from an ID paired to the shade. A clone can **pair its own ID** by sending `ID 30|31 <group> 80` together with the OPEN/CLOSE IR. **Absolute position** (spitcool's bridge frames `ID 50|32 <mask> <pos>`) also works from a handheld-paired ID: the mask is the group byte (bits combine), and the position runs 0–255 between the limits, so resending is harmless.
+> **TL;DR** (summary checked 2026-12-02): the remote's radio is an nRF24 at 2 Mbps on channels 33/52/71 in rotation, with address `E7E7E7`, CRC-16 and auto-ack off. Its payload is a static 5 bytes, `ID0 ID1 MODE GROUP ACTION`, with no rolling code. The air settings are from spitcool's research, and our sniffs confirmed them on ch 33. A red-mode arrow sends the **wake** `ID 01 00 80` while held; the shade needs it alongside the IR and accepts it from any ID. **Group commands** (`ID 20 <group> A1/A2`, then a `21/22` release tail; `A3/A4` and `23/24` with the remote's A/B slider on B) work only from an ID paired to the shade. A clone can **pair its own ID** by sending `ID 30|31 <group> 80` together with the OPEN/CLOSE IR. **Absolute position** (spitcool's bridge frames `ID 50|32 <mask> <pos>`) also works from a handheld-paired ID: the mask is the group byte (bits combine), and the position runs 0–255 between the limits, so resending is harmless.
 
 What the Platinum handheld remote sends over RF, from our sniffs of two remotes on 2026-11-11. For the IR side, and the shade tests that showed the shade needs RF alongside IR, see [IR_PROTOCOL.md](IR_PROTOCOL.md).
 
@@ -99,6 +99,10 @@ The weak remote, set to B, sent the same four bytes. In each sequence John start
 - **A shade set to channel A moves on group commands with the slider in either position**, so its channel setting doesn't filter them. Shown on the group-4 shades (2026-11-25, John): in red mode they respond with the slider on A and not on B, yet they move on a group command sent with the slider on B (those presses weren't sniffed). The two group-2 shades also moved on both settings; their red-mode channel wasn't checked.
 - **The opposite arrow stopped a moving shade** in group mode, with the slider on A and on B.
 - Untested: how a shade set to channel B treats `A1`–`A4`, and whether the red-mode wake or the setup frames change with the slider.
+
+### Selecting groups
+
+**Observed 2026-11-27 (John, original remote):** the remote addresses one group at a time. Pressing 2 then 4, or 4 then 2, before an arrow, only the last group pressed responds. While group 2 is moving, pressing 4 and an arrow starts group 4 and leaves 2 moving; to stop group 2, press 2 again and then an arrow. Our handheld logic already works this way (a new group key takes over the window). Not sniffed, so whether the remote ever sends a combined group mask is unconfirmed, but the shades' behaviour suggests it doesn't. The shades do accept combined masks in position frames (`pos 05`, see [Absolute position](#absolute-position-experimental)).
 
 ### Red-mode wake timing
 

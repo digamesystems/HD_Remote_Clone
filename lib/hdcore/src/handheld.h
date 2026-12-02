@@ -11,7 +11,9 @@
 // - Group keys 1-4 and ALL send nothing. Each press opens (or restarts) a green
 //   window: 10 s (decided 2026-11-21, John; the original's is ~6.5 s on our
 //   remote, 5 s in the manual). A different group key inside the window takes
-//   over, and the new group gets the full window.
+//   over, and the new group gets the full window. The original does the same:
+//   only the last group pressed responds (observed 2026-11-27, John; see
+//   docs/RF_PROTOCOL.md, Selecting groups).
 // - An arrow pressed inside the window sends the group command
 //   (ID 20 GROUP A1/A2) while held, then the release tail (21/22, ~330 ms).
 // - An arrow pressed outside the window is red mode: wake frames (ID 01 00 80)
