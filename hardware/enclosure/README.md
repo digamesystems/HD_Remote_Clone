@@ -1,10 +1,10 @@
 # Enclosure (3D-printed)
 
-> **TL;DR** (summary checked 2026-12-02): the handheld's case is a two-part 3D-printed clamshell, 150 × 45 × 27 mm, in MJF nylon (PA12), with 7 keycaps and an A/B slider. The shells split at the IR LED axis and close with M2 screws from underneath. The models are Python (build123d) scripts that output STEP and STL. `assembly.py` checks the case against the board's KiCad STEP export and lists every dimension that is still a guess. The table below records the decisions and their reasons.
+> **TL;DR** (summary checked 2026-12-07): the handheld's case is a two-part 3D-printed clamshell, 150 × 45 × 27 mm, in MJF nylon (PA12), with 7 keycaps and an A/B slider. The shells split at the IR LED axis and close with M2 screws from underneath. The models are Python (build123d) scripts that output STEP and STL. `assembly.py` checks the case against the board's KiCad STEP export and lists every dimension that is still a guess. The table below records the decisions and their reasons.
 
 Code-CAD models for the handheld's case and test prints, written in Python with [build123d](https://github.com/gumyr/build123d). Each part is a script that produces STEP and STL files.
 
-Status (2026-11-26): `parts/remote_box.py` models the case as a two-part clamshell (`bottom`, `top`) plus 7 keycaps (`caps`) and the A/B slider (`ab_slider`), 150 × 45 × 27 mm, with standoffs, key pads, IR LED and USB-C openings, key and indicator holes (the indicator through a light pipe), a lip, battery ribs and the A/B slider (since 2026-11-21 one part that rides on the board, see Decisions). `assembly.py` checks the case against the real board's STEP export (`--board`; 80 checks pass) and against placeholder models of the parts the board has no model for. The dimensions those checks depend on are labelled measured, datasheet, guess or test print (`INPUT_SOURCES` in `assembly.py`), and every run lists the guesses. `export_case.py` writes the files to order from (see Exporting for an order). The first test print (JLC3DP, ordered 2026-11-13) arrived 2026-11-20; its results are under Test piece.
+Status (2026-12-07): `parts/remote_box.py` models the case as a two-part clamshell (`bottom`, `top`) plus 7 keycaps (`caps`) and the A/B slider (`ab_slider`), 150 × 45 × 27 mm, with standoffs, key pads, IR LED and USB-C openings, key and indicator holes (the indicator through a light pipe), a lip, battery ribs and the A/B slider (since 2026-11-21 one part that rides on the board, see Decisions). `assembly.py` checks the case against the real board's STEP export (`--board`; 80 checks pass) and against placeholder models of the parts the board has no model for. The dimensions those checks depend on are labelled measured, datasheet, guess or test print (`INPUT_SOURCES` in `assembly.py`), and every run lists the guesses. `export_case.py` writes the files to order from (see Exporting for an order). The first test print (JLC3DP, ordered 2026-11-13) arrived 2026-11-20; its results are under Test piece. Five cases were ordered from `case-rev1` on 2026-11-26 and printed on 2026-12-02 (see Case order, under Before ordering the cases); the checklist for their arrival is under First cases.
 
 ## Decisions
 
@@ -44,7 +44,7 @@ Status (2026-11-26): `parts/remote_box.py` models the case as a two-part clamshe
 | 2026-11-22 | **1.8 mm pilots for the M2 self-tappers** (John), both the board standoffs (`SO_HOLE_D`) and the case-screw bosses (`PILOT_D`) | Test piece (John): 2.0 mm cut too easily, 1.6 mm made the driver slip, 1.8 mm had a good bite. The model already used 1.8, so no geometry changes |
 | 2026-11-26 | **A 2.4 mm rib across the arrow oval, between the UP and DOWN caps** (John), replacing the 0.6 mm gap between the two caps (2026-11-13). `ARROW_RIB` 2.4 matches the webs round the oval (to keys 1–4 and to ALL). Each cap is 1.2 mm shorter at its inner end; the flanges reach under the rib but stop 1.2 mm apart (`ARROW_FLANGE_GAP`) | Robustness over looks (John). With 0.6 mm, the gap was at JLC's minimum for moving parts with nothing to spare for MJF's ±0.3 mm, and each cap was held on only three sides, so a press near the middle could tilt one cap into the other and press both switches. Now each cap sits in its own hole, held on all four sides. The oval outline stays. New checks: the rib is at least 2.0 mm, and the two caps are at least 1.0 mm apart, flanges included (1.2) |
 
-PCB layout constraints from the case so far: 4 × 2.2 mm holes at (±61, ±15.5) mm from the board centre with ~5.5 mm head keep-outs; board outline with 9.7 mm corner radii (following the inner wall, 0.3 mm gap) and notches (radius 4 mm) around the case posts at (±67.9, ±15.4) mm; **IR LED axis on the split plane** (footprint LED_D5.0mm_Horizontal_O1.27mm_Z3.0mm: axis 3.0 mm above the board top), LED pads 8.4 mm from the front with the tips 1.5 mm proud; USB-C face 1 mm inside the back face, board edge 0.3 mm from the inside wall; lip gap in the top shell wherever a part reaches the board edge near the split (now: the ESP32 antenna end, at the −Y edge since 2026-11-13); **battery leads**: a notch in the right-hand (−Y) board edge, 128–133 mm from the front and 3 mm deep, for the leads to pass from the cell under the board to the JST PH socket (S2B-PH-K, side entry) on top, mouth facing the front at 140 mm, centred 9 mm right of the centre line; the lip has a gap there too; bottom-side keep-outs (~4 mm) under each key switch for the pads; SETUP switch on the underside at 22 mm from the front, 10 mm right of centre; **no THT pins over the battery** (92–127 mm from the front, ±15 mm), or trim them flush, since only 0.5 mm separates pin tips from a swollen cell. Board top surface 11.1 mm above the case bottom, leaving 13.9 mm to the underside of the key face (nRF24 on a standard socket with the module measured 2026-11-16: 15.8 mm, 1.9 mm into the face; **decided 2026-11-16 (John): Samtec SLW-104-01-G-D**, 4.57 mm, module pins trimmed: 11.9 mm, 2.0 mm clear. Open: a hold-down rib for drops).
+PCB layout constraints from the case so far: 4 × 2.2 mm holes at (±61, ±15.5) mm from the board centre with ~5.5 mm head keep-outs; board outline with 9.7 mm corner radii (following the inner wall, 0.3 mm gap) and notches (radius 4 mm) around the case posts at (±67.9, ±15.4) mm; **IR LED axis on the split plane** (footprint LED_D5.0mm_Horizontal_O1.27mm_Z3.0mm: axis 3.0 mm above the board top), LED pads 8.4 mm from the front with the tips 1.5 mm proud; USB-C face 1 mm inside the back face, board edge 0.3 mm from the inside wall; lip gap in the top shell wherever a part reaches the board edge near the split (now: the ESP32 antenna end, at the −Y edge since 2026-11-13); **battery leads**: a notch in the right-hand (−Y) board edge, 128–133 mm from the front and 3 mm deep, for the leads to pass from the cell under the board to the JST PH socket (S2B-PH-K, side entry) on top, mouth facing the front at 140 mm, centred 9 mm right of the centre line; the lip has a gap there too; bottom-side keep-outs (~4 mm) under each key switch for the pads; SETUP switch on the underside at 22 mm from the front, 10 mm right of centre; **no THT pins over the battery** (92–127 mm from the front, ±15 mm), or trim them flush, since only 0.5 mm separates pin tips from a swollen cell. Board top surface 11.1 mm above the case bottom, leaving 13.9 mm to the underside of the key face (nRF24 on a standard socket with the module measured 2026-11-16: 15.8 mm, 1.9 mm into the face; **decided 2026-11-16 (John): Samtec SLW-104-01-G-D**, 4.57 mm, module pins trimmed: 11.9 mm, 2.0 mm clear. No hold-down rib, decided 2026-11-26 (John)).
 
 ## Setup (Windows)
 
@@ -148,7 +148,7 @@ What stands between now and a case order. Items are open unless ticked; the reco
 
 **Measurements from parts arriving** (they replace the inputs `assembly.py` lists as guesses)
 - [x] **PCB outline and thickness** against 145.4 × 40.4 × 1.6 mm: the last fit-margin check (Fit margins, below). **Board 1 measures 145.5 × 40.4 × 1.6 mm** (John, 2026-11-26): 0.1 mm long, inside the ±0.1 mm outline tier. With the test print's scale, about 0.45 mm per end and 0.30 mm per side remain (Claude's arithmetic, under Measurements that decide it).
-- [ ] **Battery cell and plug** (Adafruit #1578, due 2026-11-25): the cell's size for the ribs, the plug's envelope (`PLUG_L`).
+- [ ] **Battery cell and plug** (Adafruit #1578, delivered 2026-11-24): the cell's size for the ribs, the plug's envelope (`PLUG_L`).
   - **Cell:** 35.5 × 29.4 × 5.0 mm (John, 2026-11-26). It's inside the modelled 36 × 30 × 5.0, so the rib pocket (37 × 31 mm) leaves about 0.75 mm at each end and 0.8 mm each side; the tape pad holds it. Left at the datasheet size so other cells still fit (Claude's recommendation).
   - **Leads** (John, 2026-11-26, with a photo): about **11 cm** long. They leave at one corner of the end with the protection board (the 29.4 mm end). The cell's label reads PKCELL LP503035, 3.7 V 500 mAh. In the model, the run from the cell's back end through the board notch to J102 is about 3 cm (Claude's estimate), so about 8 cm is extra. Open: shorten the leads or stow the extra.
   - **J102** (a loose S2B-PH-K, John, 2026-11-26): 4.8 mm tall and 5.5 mm wide, against the 6.0 and 5.9 modelled (`JST_H` now 4.8; the width stays 5.9, the footprint's). The cell's plug snaps in securely.
@@ -160,8 +160,8 @@ What stands between now and a case order. Items are open unless ticked; the reco
 **Decided 2026-11-26 (John):** order the cases without first measuring the IR LEDs, D501, the trimmed nRF24 module or the remaining pin tips on board 1. Those parts are fitted to the printed case when it arrives, using it as the jig.
 
 **Preparing the order**
-- [ ] Apply what's decided, rerun `python assembly.py --board out/hd_remote_board.step`: all checks pass, and no guess left that a check depends on.
-- [ ] Export STL and STEP from a tagged commit and check the meshes are watertight. Expect JLC's "< 0.8 mm wall" warning on the engraved legends; it's harmless (the test piece had it). `export_case.py` does both (see Exporting for an order). A trial run on 2026-11-26 passed after the three fixes listed there. **Tagged `case-rev1`** on the commit that adds this line (2026-11-26, John), with the files exported from it. The commit is recorded in `out/case/MANIFEST.txt`.
+- [x] Apply what's decided, rerun `python assembly.py --board out/hd_remote_board.step`: all checks pass, and no guess left that a check depends on.
+- [x] Export STL and STEP from a tagged commit and check the meshes are watertight. Expect JLC's "< 0.8 mm wall" warning on the engraved legends; it's harmless (the test piece had it). `export_case.py` does both (see Exporting for an order). A trial run on 2026-11-26 passed after the three fixes listed there. **Tagged `case-rev1`** on the commit that adds this line (2026-11-26, John), with the files exported from it. The commit is recorded in `out/case/MANIFEST.txt`.
 - [x] Get a JLC3DP quote for the real parts to replace the estimates. The combined caps-and-slider file wasn't possible: JLC3DP asked for each part as its own file.
 - [x] Record the order in `docs/COSTS.md` and in this README.
 
@@ -174,6 +174,55 @@ What stands between now and a case order. Items are open unless ticked; the reco
 - **JLC's manual review (2026-11-27):** JLC's engineer asked about two lines, very likely the two shells. Because of the parts' geometry and size, they warned of a high risk of deformation and warping, and of stripe lines. **John confirmed the order should proceed** with the current files (2026-11-27). When the shells arrive, check them for bow along their length, the flatness of the split line and the fit of the board pocket. Claude's estimate is a few tenths of a millimetre of bow, which the case screws should pull flat at the seam. The stripe lines are cosmetic.
 - **Approved for production (2026-11-27):** JLC's email says all 10 files passed review and are being prepared for production.
 - **Printed (2026-12-02, John):** printing is complete at JLC, and the parts are expected to ship the same day. That's about 3 working days after approval, as quoted. Shipping is UPS Express Saver, with duties paid at checkout.
+
+## First cases: evaluation, fit and finish (checklist, 2026-12-07)
+
+What to check when the five `case-rev1` cases arrive, in working order. It gathers the "check on the first case" notes from the sections above. Items marked (John) with a date are decisions; everything else is Claude's suggestion, not a decision. Record the results in a "First cases: results" section, like the test piece's.
+
+**1. Unboxing (all 5 cases, before fitting anything)**
+- [ ] **Count the parts:** 5 × (bottom shell, top shell, 7 caps, A/B slider).
+- [ ] **Clear leftover powder:** blow out every hole with compressed air: the screw pilots, light pipe hole, SETUP pinhole, IR LED holes, charge LED window and legends. Powder left in a pilot changes how the screw bites.
+- [ ] **Dye coverage (black shells):** look for grey patches, especially inside holes, the counterbores and the engraved areas.
+- [ ] **Stripe lines** (JLC's warning): cosmetic, but note where they are and how bad.
+- [ ] **Missing or broken features:** the four pilots in the top bosses (the first export run found them missing), the lip and its shelf joined to the wall, the J102 post window cut through with the screw-head seat intact, the corner post walls (1.0 mm), the battery ribs and the key support pads.
+
+**2. Warping and size** (JLC warned of warping. Claude's estimate is a few tenths of a millimetre of bow, which the case screws should pull flat at the seam.)
+- [ ] **Bow:** put each shell split-face down on glass or another flat surface. Check for rocking, and measure the largest gap at the ends and the middle with feeler gauges or shim stock.
+- [ ] **Split-line flatness:** hold the two shells together with no screws and look for light through the seam.
+- [ ] **Calipers:** measure the outside (150 × 45 × 27 mm), the inner cavity where you can reach (146.0 × 41.0 mm) and the wall thickness (2.0 mm). Compare with the test piece (+0.27 % in length, walls 1.9–2.0 mm). JLC's tolerance is about ±0.58 mm on the 146 mm cavity.
+- [ ] **Number the shells** (pencil, inside) so the readings stay tied to each case.
+
+**3. Dry fit, parts only (no board)**
+- [ ] **Light pipe:** press a PLP2-250 into the 2.92 mm hole. Ream it if it's tight, or glue it if it's loose (decided 2026-11-21, John).
+- [ ] **Keycaps:** drop each into its hole. Check that the flange holds it in, that the rounded squares 1–4 don't turn, and that UP and DOWN sit in separate holes either side of the 2.4 mm rib.
+- [ ] **A/B slider:** check it slides the full length of its slot without binding.
+- [ ] **Screw heads:** check that an M2 head (3.2 mm) sits in each 4.0 mm counterbore.
+- [ ] **Legends:** hold the top shell up to a bright light and check the 1.0 mm deep legends read clearly on the grey caps.
+
+**Black dye goes only a little way into the surface.** Reaming, deburring or sanding a black shell exposes grey nylon. A black paint pen or permanent marker touches it up.
+
+**4. Board 1 in the bottom shell** (the case is the fitting guide for the hand-set parts, as in Case assembly above)
+- [ ] **Board drop-in:** the board should drop onto its 4 standoffs without binding at either end. Board 1 (145.5 × 40.4 mm) leaves about 0.45 mm at each end and 0.30 mm at each side (Claude's arithmetic, under Measurements that decide it). Also measure boards 2–5.
+- [ ] **Standoff screws:** drive the M2 × 6 self-tappers into the 1.8 mm pilots. You want a firm bite and no splitting. Nylon threads wear out: when refitting a screw, turn it backwards until it clicks into the existing thread, then tighten.
+- [ ] **IR LEDs D303/D304:** centre each dome in its hole, half in each shell, with the tip about 1.5 mm proud. Close the top shell and check neither LED is pinched at the split.
+- [ ] **D501:** set the dome 0.5–1.5 mm below the end of the light pipe (0.95 mm modelled).
+- [ ] **nRF24 module:** trim the pins, seat the module, and check it clears the underside of the key face (about 2.0 mm modelled). To measure it, put a small blob of Blu-Tack or clay on the module, close the shell, reopen it and measure the squashed blob.
+- [ ] **Pin tips under the board:** 1.5 mm or less, so they clear the battery.
+- [ ] **USB-C:** a plug should seat fully, with its housing inside the outside pocket.
+- [ ] **Charge LED:** visible through its 1.6 mm window while charging.
+- [ ] **Battery:** the cell sits between its ribs, and the leads pass through the board notch and the lip gap. Connector or soldered leads is decided board by board at assembly (John).
+
+**5. Closing and checking the closed case**
+- [ ] **Key feel:** every key should have no click at rest and a crisp click with no dead zone. Pay most attention to the two keys whose plungers measured 13.3 mm, which may have no play at rest. A press in the middle of UP or DOWN should trigger only that key.
+- [ ] **A/B slider:** the switch should click fully at both ends (the check on leaving the slot without a hard stop, decided 2026-11-26, John).
+- [ ] **Case screws:** check that the M2 × 8 case screws pull the seam flat and the gap is even all round. Tighten the screw in the J102 post only until snug.
+- [ ] **Shake test:** no rattle or creak. Note how the case feels in the hand and how the 2.5 mm edge rounds feel.
+- [ ] **Firmware check:** every key registers in the firmware, IR and RF move a shade (start from mid-travel), and a paperclip through the SETUP pinhole works.
+
+**6. Record the results**
+- [ ] **Results table:** add a "First cases: results" section here, like the test piece's: John's observations, the caliper readings for each case, photos, and what each result means for the model.
+- [ ] **Proposals:** list anything that would change a model constant for a `case-rev2` as a proposal for John to decide.
+- [ ] **Drop test:** suggested only once a spare shell is available. If drops damage the IR LEDs that stand 1.5 mm proud, the recorded fallback (decision of 2026-11-13) is flush LED tips with a deeper countersink.
 
 ## Test piece: `parts/test_piece.py`
 
@@ -307,7 +356,7 @@ Decide this together with the margin changes above: widening or lengthening the 
 
 ## Views
 
-Generated from the model by `views.py` into [`docs/images/enclosure/`](../../docs/images/enclosure/); rerun it after a change (the shaded views need OCP CAD Viewer open, or pass `--no-shots`). Internal parts are placeholders until the PCB is laid out.
+Generated from the model by `views.py` into [`docs/images/enclosure/`](../../docs/images/enclosure/); rerun it after a change (the shaded views need OCP CAD Viewer open, or pass `--no-shots`). The internal parts in these views are placeholder models; `assembly.py --board` checks the case against the real board.
 
 | | |
 |---|---|
