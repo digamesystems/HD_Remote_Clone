@@ -22,7 +22,7 @@ What the prototypes actually cost to get into hand, per board and per case. Upda
 | 2026-11-13 | DigiKey | Key switches TS02-66-130-BK-160-SCR-D ×100 | $10.33 | $8.49 | $3.27 | $22.09 | Board batch (5) |
 | 2026-11-13 | JLC3DP | Enclosure test piece (7 parts) | $10.79 | $31.65 | $23.08 | $65.52 | Development (case) |
 
-The case order (placed and paid 2026-11-26, John): MJF PA12-HP, 3-day build. The merchandise is the top shell $40.05 and the bottom shell $43.90 for five each; the black dye came with the Black colour at $0.00. The seven caps and the slider cost $4.75 each for five, so every small part sits at the $0.95 minimum per piece. Its duties and tax are customs $48.78, disbursement fee $4.44 and sales tax $12.23. Shipping is UPS Express Saver (DDP), so the duties were paid at checkout, and no duty bill should come on arrival (unlike the test piece). Correct this row if one does.
+The case order (placed and paid 2026-11-26, John): MJF PA12-HP, 3-day build. The merchandise is the top shell $40.05 and the bottom shell $43.90 for five each; the black dye came with the Black colour at $0.00. The seven caps and the slider cost $4.75 each for five, so every small part sits at the $0.95 minimum per piece. Its duties and tax are customs $48.78, disbursement fee $4.44 and sales tax $12.23. Shipping is UPS Express Saver (DDP), so the duties were paid at checkout. **Arrived 2026-12-07 with no further charges** (John), so the row is final (unlike the test piece, which drew a duty bill on arrival).
 
 The key-switch order's duties and tax are a $2.03 tariff and $1.24 sales tax. Its 100 switches cover the 5 boards (8 each) with 60 spare, and one went into the test piece's key fixture; as spares, all of it is charged to the batch.
 

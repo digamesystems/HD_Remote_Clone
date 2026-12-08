@@ -4,7 +4,7 @@
 
 Code-CAD models for the handheld's case and test prints, written in Python with [build123d](https://github.com/gumyr/build123d). Each part is a script that produces STEP and STL files.
 
-Status (2026-12-07): `parts/remote_box.py` models the case as a two-part clamshell (`bottom`, `top`) plus 7 keycaps (`caps`) and the A/B slider (`ab_slider`), 150 × 45 × 27 mm, with standoffs, key pads, IR LED and USB-C openings, key and indicator holes (the indicator through a light pipe), a lip, battery ribs and the A/B slider (since 2026-11-21 one part that rides on the board, see Decisions). `assembly.py` checks the case against the real board's STEP export (`--board`; 80 checks pass) and against placeholder models of the parts the board has no model for. The dimensions those checks depend on are labelled measured, datasheet, guess or test print (`INPUT_SOURCES` in `assembly.py`), and every run lists the guesses. `export_case.py` writes the files to order from (see Exporting for an order). The first test print (JLC3DP, ordered 2026-11-13) arrived 2026-11-20; its results are under Test piece. Five cases were ordered from `case-rev1` on 2026-11-26 and printed on 2026-12-02 (see Case order, under Before ordering the cases); the checklist for their arrival is under First cases.
+Status (2026-12-07): `parts/remote_box.py` models the case as a two-part clamshell (`bottom`, `top`) plus 7 keycaps (`caps`) and the A/B slider (`ab_slider`), 150 × 45 × 27 mm, with standoffs, key pads, IR LED and USB-C openings, key and indicator holes (the indicator through a light pipe), a lip, battery ribs and the A/B slider (since 2026-11-21 one part that rides on the board, see Decisions). `assembly.py` checks the case against the real board's STEP export (`--board`; 80 checks pass) and against placeholder models of the parts the board has no model for. The dimensions those checks depend on are labelled measured, datasheet, guess or test print (`INPUT_SOURCES` in `assembly.py`), and every run lists the guesses. `export_case.py` writes the files to order from (see Exporting for an order). The first test print (JLC3DP, ordered 2026-11-13) arrived 2026-11-20; its results are under Test piece. Five cases were ordered from `case-rev1` on 2026-11-26 printed on 2026-12-02 and arrived on 2026-12-07 (see Case order, under Before ordering the cases); the checklist for their arrival is under First cases.
 
 ## Decisions
 
@@ -174,6 +174,7 @@ What stands between now and a case order. Items are open unless ticked; the reco
 - **JLC's manual review (2026-11-27):** JLC's engineer asked about two lines, very likely the two shells. Because of the parts' geometry and size, they warned of a high risk of deformation and warping, and of stripe lines. **John confirmed the order should proceed** with the current files (2026-11-27). When the shells arrive, check them for bow along their length, the flatness of the split line and the fit of the board pocket. Claude's estimate is a few tenths of a millimetre of bow, which the case screws should pull flat at the seam. The stripe lines are cosmetic.
 - **Approved for production (2026-11-27):** JLC's email says all 10 files passed review and are being prepared for production.
 - **Printed (2026-12-02, John):** printing is complete at JLC, and the parts are expected to ship the same day. That's about 3 working days after approval, as quoted. Shipping is UPS Express Saver, with duties paid at checkout.
+- **Arrived (2026-12-07, John).** First findings are under First cases: results.
 
 ## First cases: evaluation, fit and finish (checklist, 2026-12-07)
 
@@ -223,6 +224,44 @@ What to check when the five `case-rev1` cases arrive, in working order. It gathe
 - [ ] **Results table:** add a "First cases: results" section here, like the test piece's: John's observations, the caliper readings for each case, photos, and what each result means for the model.
 - [ ] **Proposals:** list anything that would change a model constant for a `case-rev2` as a proposal for John to decide.
 - [ ] **Drop test:** suggested only once a spare shell is available. If drops damage the IR LEDs that stand 1.5 mm proud, the recorded fallback (decision of 2026-11-13) is flush LED tips with a deeper countersink.
+
+## First cases: results
+
+The five cases arrived 2026-12-07 (reported by John).
+
+### A/B slider (board 1, 2026-12-08)
+
+**Summary (John):** the current design works, but it's fussy. Improvements are being considered (below); nothing is decided.
+
+**Observations (John, 2026-12-08, board 1 in a `case-rev1` case, fw 0.9.14):**
+- **The slider loses the actuator:** at best it switches A → B or B → A once or twice, then its notch slips off SW509's actuator. After that the knob slides with no resistance and nothing changes; `btn` reads only A.
+- **Pressing down doesn't help:** pressing the knob down harder only adds sideways friction. Once the notch has slipped off, it's hard to get it back on, and the slider can be felt rocking.
+- **SW509 is fine:** moved by hand with the top shell off, it reads B, then A.
+- **Tilting the knob makes it work:** pulling the knob's front face (the side toward the IR end) back toward the buttons while sliding makes it engage every time. `btn` then followed each slide: A → B → A → B → A → B → A.
+- **John favours the tilt explanation** below, and is trying a shim in the slot.
+
+**Explanation (Claude's analysis, from the model):** the slider is held loosely at the top and pushes on the actuator at its bottom, about 12 mm lower.
+- **Tilt:** the knob has 0.6 mm of lengthwise clearance in its slot, and the plate has 0.5 mm (`AB_FACE_PLAY`) under the key face. The plate is the tighter limit and allows roughly 4–7° of tilt; the knob in its 2 mm deep slot would allow about 17° on its own. Over 12 mm, 4° swings the foot about 0.9 mm lengthwise, plus up to 0.3 mm from the knob's play in the slot.
+- **Overlap:** the actuator reaches only about 1.3 mm into the notch lengthwise (1.5 mm stick-out, less the block's 0.2 mm gap behind the switch body). Print tolerance and the board's position in the case come out of that too.
+- **What the tilt test shows:** the knob pivots at the face, so pushing its top toward the buttons swings the foot the other way, toward the switch and onto the actuator. Left alone, the slider settles with its foot slightly too far back. A plain lengthwise shift toward the buttons would pull the notch off, so the test fits tilt, not shift.
+- **Where the tolerance comes from:** the PCB's outline holds ±0.1 mm, against MJF's ±0.3 mm (±0.4 % above 100 mm), so most of the error is in the print: the standoffs, slot and slider.
+
+**Improvements being considered (proposals, not decisions):**
+- **Shim the slot (these cases, John trying it):** a strip of tape or a sliver of shim on the slot's front edge (toward the IR end), to hold the knob's top toward the buttons the way a finger does. Build it up until the slider engages on its own but still slides freely. Tape on top of the plate, to take up the 0.5 mm face play, is a second option.
+- **Less tilt (John's ideas, for a later case):** a tighter slot, a locally thicker key face around it, and a longer knob that protrudes through it. Claude's notes on these:
+  - Tilt ≈ clearance ÷ guide length. 0.3 mm over 4 mm gives about 4°, and 0.2 mm over 5 mm about 2.3°.
+  - Keeping the foot's swing under about 0.5 mm needs about 2.4° or less, so the plate's 0.5 mm face play must shrink as well, or it stays the limit.
+  - Clearances that tight are below JLC's 0.6 mm guidance for moving parts and within MJF's ±0.3 mm, so they would need a test print or reaming.
+  - Thickening the face inward, as a boss under it, avoids a raised area on top (the look was rejected for the nRF24 on 2026-11-16).
+- **A saddle slider (Claude's proposal, a reprint of the slider only):** add a front wall to the drive block that drops down in front of SW509's body, so the block straddles the switch. The moulded body (2.8 mm deep), with about 0.1 mm of clearance each side, then sets the foot's lengthwise position whatever the knob does, and two walls on the board stop the rocking.
+  - **Board space:** about 4 mm is free in front of the switch body before R509 and R510 (KiCad x ≈ 150.7 to 154.7).
+  - **Fit:** the wall stays 4 mm wide, like the block, to clear the switch's mounting tabs, and the plate grows about 1 mm toward the front.
+  - **Changes:** the board, top shell and firmware stay as they are.
+  - **Combined with less tilt:** it works alongside the slot changes: those firm up the feel, and the saddle keeps the engagement.
+- **Other routes John raised (2026-12-08):**
+  - **A latching pushbutton** pointing up under the slot, with a long keycap. It needs a rev 2 board, but no firmware change.
+  - **A momentary switch** with the A/B state kept in firmware and shown by the indicator. The existing keys could also do this with a key combination on rev 1; the state would then be invisible.
+  - **Background:** all our shades are on channel A, and channel-A shades also obey the B group bytes, so for our own shades the slider's position doesn't matter today.
 
 ## Test piece: `parts/test_piece.py`
 
