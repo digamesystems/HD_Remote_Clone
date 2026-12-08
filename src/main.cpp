@@ -3,6 +3,7 @@
 // Serial-menu driven (115200 baud, newline line endings). Type `help`.
 
 #include <Arduino.h>
+#include <Preferences.h>
 
 #include "handheld.h"
 #include "hd_ir.h"
@@ -20,7 +21,7 @@ namespace {
 
 // Bring-up firmware version, shown at boot and in `help`. Bump the last digit
 // with each improvement.
-constexpr const char* kFwVersion = "0.9.14";
+constexpr const char* kFwVersion = "0.9.15";
 
 enum class Mode { Idle, IrCapture, RfBusy } mode = Mode::Idle;
 String line;
@@ -162,6 +163,8 @@ void help() {
       " ----\n\n"
       "  btn                     show button state (PCB: all keys, A/B, VBAT)\n"
       "  led <r|g|both|off>      indicator LED (handheld PCB only)\n"
+      "  led swap [on|off]       exchange red and green, for a D501 fitted reversed;\n"
+      "                          saved on this board\n"
       "  pin <gpio> [ms]         logic probe: level, edges, % low (default 3000 ms)\n"
       "  # <note>                comment for the log; works during capture\n"
       "  help\n"));
@@ -247,6 +250,35 @@ hd::ui::Handheld ui;
 bool windowShown = false;
 constexpr uint32_t kBlinkMs = 250;  // setup mode's blinking green: on and off time
 
+#if defined(HD_BOARD_HANDHELD)
+// A per-board setting kept in flash (`led swap on`), for a board whose D501 was
+// soldered with red and green exchanged. Off on a board built to the schematic.
+bool ledSwapped = false;
+constexpr const char* kBoardNs = "board";
+constexpr const char* kLedSwapKey = "ledswap";
+
+void writeLed(bool red, bool green) {
+  digitalWrite(PIN_LED_RED, (ledSwapped ? green : red) ? HIGH : LOW);
+  digitalWrite(PIN_LED_GREEN, (ledSwapped ? red : green) ? HIGH : LOW);
+}
+
+void loadLedSwap() {
+  Preferences prefs;
+  prefs.begin(kBoardNs, false);
+  ledSwapped = prefs.getBool(kLedSwapKey, false);
+  prefs.end();
+}
+
+bool saveLedSwap(bool swap) {
+  Preferences prefs;
+  prefs.begin(kBoardNs, false);
+  const bool ok = prefs.putBool(kLedSwapKey, swap) == 1;
+  prefs.end();
+  if (ok) ledSwapped = swap;
+  return ok;
+}
+#endif
+
 // Drives the LED only when what the handheld wants shown changes, so the
 // bring-up `led` command still works in between.
 void showLed(hd::ui::Led led) {
@@ -258,8 +290,7 @@ void showLed(hd::ui::Led led) {
   shownRed = red;
   shownGreen = green;
 #if defined(HD_BOARD_HANDHELD)
-  digitalWrite(PIN_LED_RED, red ? HIGH : LOW);
-  digitalWrite(PIN_LED_GREEN, green ? HIGH : LOW);
+  writeLed(red, green);
 #endif
 }
 
@@ -705,13 +736,18 @@ void handle(String cmdline) {
   else if (c == "led") {
 #if defined(HD_BOARD_HANDHELD)
     tok[1].toLowerCase();
+    tok[2].toLowerCase();
     bool r = tok[1] == "r" || tok[1] == "red" || tok[1] == "both";
     bool g = tok[1] == "g" || tok[1] == "green" || tok[1] == "both";
-    if (!r && !g && tok[1] != "off") ok = false;
-    else {
-      digitalWrite(PIN_LED_RED, r ? HIGH : LOW);
-      digitalWrite(PIN_LED_GREEN, g ? HIGH : LOW);
-      Serial.printf("LED red=%d green=%d\n", r, g);
+    if (tok[1] == "swap") {
+      if (tok[2] == "on" || tok[2] == "off") ok = saveLedSwap(tok[2] == "on");
+      else if (tok[2].length()) ok = false;
+      if (ok) Serial.printf("LED red/green swap: %s (saved in flash)\n", ledSwapped ? "on" : "off");
+    } else if (!r && !g && tok[1] != "off") {
+      ok = false;
+    } else {
+      writeLed(r, g);
+      Serial.printf("LED red=%d green=%d%s\n", r, g, ledSwapped ? " (swap on)" : "");
     }
 #else
     Serial.println("No indicator LED on this board.");
@@ -739,6 +775,7 @@ void setup() {
   digitalWrite(PIN_LED_RED, LOW);
   pinMode(PIN_LED_GREEN, OUTPUT);
   digitalWrite(PIN_LED_GREEN, LOW);
+  loadLedSwap();
 #endif
   randomSeed(esp_random());
   ir::begin();

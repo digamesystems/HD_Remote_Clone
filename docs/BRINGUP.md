@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-11-26 10:52): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-08 10:45): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -179,8 +179,8 @@ What to watch for (proposed):
 | 1 Unpowered | Pass on the bare board, 2026-11-25 (hand-fitted-part checks pending) | J101 shell pegs topped up by hand; readings below |
 | 2 First power-up | Pass, 2026-11-25 | VBUS 5.0 V / VSYS 4.5 V / 3V3 3.25 V / idle about 20 mA |
 | 3 Serial + flash | Pass, 2026-11-25 | COM port: COM13. Details below |
-| 4 Inputs + indicator | Partial, 2026-11-25: all 8 keys and A/B pass (D501 not fitted yet) | A/B position that reads high: knob toward the near (antenna) edge, shown as B. Details below |
-| 5 IR | | |
+| 4 Inputs + indicator | 2026-11-25: all 8 keys and A/B pass; 2026-12-08: D501 lights both colours, swapped (fitted reversed, see below) | A/B position that reads high: knob toward the near (antenna) edge, shown as B. Details below |
+| 5 IR | Partial, 2026-12-08: point-and-press works on all shades | Receiver capture and LED current not measured. Details below |
 | 6 nRF24 | 2026-11-25: `test` passes, `sniff` receives an original remote, group commands move a shade (point-and-press waits for the IR LEDs) | Run before stage 5 and before D501 was fitted. Details below |
 | 7 Battery | | run mA / sleep µA: |
 | 8 In the case | | |
@@ -216,9 +216,24 @@ What to watch for (proposed):
 
 **Board 1, stage 7, before fitting J102 (2026-11-26, John):** with a cell plugged into a loose S2B-PH-K, the cell reads 3.96 V, red wire + and black GND. Still to check once J102 is soldered: pin 1 (pad 1) reads + against TP604.
 
+**Board 1, stage 5, point-and-press (2026-12-08, John; IR LEDs fitted, fw 0.9.14):**
+
+- **Works on all the shades** with the A/B slider on A.
+- **It failed at first because the slider was on B:** the shades ignore the B codes in IR mode, while group commands worked, as they do on either setting. The LEDs were visibly flashing through a phone camera the whole time.
+- The LEDs flicker more than the original remote's seen through the same camera, presumably because the firmware alternates radio and IR steps (not measured).
+- **Wider beam than the original** (John, 2026-12-08), with our two LEDs against its one.
+- Still to do from the plan: capture the codes on the breadboard's receiver, and measure the LED current on TP301/TP302 (step 4: never above 200 mA).
+
+**Board 1, D501 fitted with its outer leads reversed (found 2026-12-08, John):** the indicator showed green in IR mode and red in group mode. John had put the shortest lead in the square pad, reading it as ground, as it is for the IR LEDs. On D501 the square pad is pin 1, the **red anode**; the common cathode is the middle pad. The schematic and firmware are as intended.
+
+- **Board 1 gets the colours exchanged in firmware** (decided 2026-12-08, John: board 1 only, since he'll use it for demos and wants it to match the original). `led swap on` (fw 0.9.15) is stored on that board; the LED stays as soldered. **It works** (tested by John, 2026-12-08).
+
+- **For the other boards:** from this result, the WP59EGW's shortest lead is the **green** anode and goes in the pad toward the IR end, away from the square pad (inferred; confirm with a diode test before soldering).
+
 **Board 1, stage 6, first radio control (2026-11-25, John; nRF24 module in J401, USB power):**
 
 - **A shade moves from the new board:** using an ID already paired to the group (borrowed; the board's own new ID isn't paired), the shade moved up and down on command.
+- **The borrowed ID is the working remote's** (`yy yy`), and board 1 keeps it for now (John, 2026-12-08). Noted (Claude): once the IR LEDs are fitted, a setup-mode remove (SETUP, group, DOWN) or `pair <group> remove` from this board would take that shade out of the group for the working remote too.
 - **Laptop keys in the serial monitor** (group keys followed by arrow keys, the handheld's key logic) work too. The board's own keys don't drive anything yet: the firmware doesn't read them.
 - Pairing and point-and-press aren't possible on this board yet (the IR LEDs aren't fitted).
 - **`test`:** PASS at 1 Mbps, 2 Mbps and 250 kbps, with 0 read-back errors in 402 channel/PA checks.

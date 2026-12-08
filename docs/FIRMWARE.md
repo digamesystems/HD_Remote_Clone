@@ -1,15 +1,15 @@
 # Firmware and pin map
 
-> **TL;DR** (summary checked 2026-11-25 15:03): one PlatformIO codebase with a serial menu (type `help`). The default build is for the breadboard DevKitC; `pio run -e handheld` builds for the handheld PCB. Pins for both are in [`include/pins.h`](../include/pins.h).
+> **TL;DR** (summary checked 2026-12-08): one PlatformIO codebase with a serial menu (type `help`). The default build is for the breadboard DevKitC; `pio run -e handheld` builds for the handheld PCB. Pins for both are in [`include/pins.h`](../include/pins.h).
 
 One PlatformIO codebase runs on **two hardware targets**. Which one you get depends on the build environment you pick.
 
 | Target | Build env | What it is | Status |
 |---|---|---|---|
 | **Breadboard** | `esp32dev` (default) | An ESP32-DevKitC wired to an IR receiver, an IR LED and an nRF24 module. This is where the reverse engineering was done and where the firmware is tested. | Working |
-| **Handheld PCB, rev 1** | `handheld` | The custom remote board (ESP32-WROOM-32E, keys, A/B slider, indicator LED, no IR receiver). | Runs on board 1 (2026-11-25): flashes over its own USB; serial menu, keys, A/B slider and radio work. LED and IR not yet tested (parts not fitted) |
+| **Handheld PCB, rev 1** | `handheld` | The custom remote board (ESP32-WROOM-32E, keys, A/B slider, indicator LED, no IR receiver). | Runs on board 1 (2026-11-25): flashes over its own USB; serial menu, keys, A/B slider and radio work, and (2026-12-08) the IR LEDs and indicator |
 
-**What this firmware is today.** It is a serial-menu toolkit (type `help` in the monitor): IR capture and replay, nRF24 self-test, scan and sniff, and commands that drive shades directly (`send`, `grp`, `pair`). It is not yet the finished handheld firmware. The remote's key logic (group window, red/green arrows, setup mode, the 5 s cap, debouncing) is written and host-tested in [`lib/hdcore/src/handheld.h`](../lib/hdcore/src/handheld.h) (fw 0.9.11), and the breadboard's laptop keys 1–4 and arrows run through it. Since fw 0.9.14 the PCB's own keys and A/B slider do too ([`keypad.h`](../lib/hdcore/src/keypad.h)); they're ignored while `ir`, `sniff` or `scan` runs, and the setup mode's green blink is coded but untested (no LED fitted yet). Still to write: the LED's PWM patterns and deep sleep.
+**What this firmware is today.** It is a serial-menu toolkit (type `help` in the monitor): IR capture and replay, nRF24 self-test, scan and sniff, and commands that drive shades directly (`send`, `grp`, `pair`). It is not yet the finished handheld firmware. The remote's key logic (group window, red/green arrows, setup mode, the 5 s cap, debouncing) is written and host-tested in [`lib/hdcore/src/handheld.h`](../lib/hdcore/src/handheld.h) (fw 0.9.11), and the breadboard's laptop keys 1–4 and arrows run through it. Since fw 0.9.14 the PCB's own keys and A/B slider do too ([`keypad.h`](../lib/hdcore/src/keypad.h)); they're ignored while `ir`, `sniff` or `scan` runs, and the setup mode's green blink is coded but not yet tried. Still to write: the LED's PWM patterns and deep sleep.
 
 **How the targets are switched.** The `handheld` environment sets a compile-time flag, `-DHD_BOARD_HANDHELD`. Two headers then select what differs:
 
@@ -83,6 +83,7 @@ The firmware version is shown at boot and in `help`. Type `help` in the monitor.
 | `pa [min\|low\|high\|max]` | Transmit power for wake, `send`, arrow keys, `grp`, `pair`, `pos` and the presets. With no argument, shows the current level. On a genuine nRF24L01+ the levels are −18 / −12 / −6 / 0 dBm; clones such as the Si24R1 map the register bits differently (our modules may be clones). RAM only: `high` at boot, about what the original remote sends |
 | `btn` | Show button state (breadboard: UP and DOWN; handheld PCB: all keys, the A/B slider and the battery voltage) |
 | `led <r\|g\|both\|off>` | Drive the indicator LED (handheld PCB only) |
+| `led swap [on\|off]` | Exchange red and green on this board, for a D501 soldered the wrong way round; kept in flash (handheld PCB only, fw 0.9.15) |
 | `pin <gpio> [ms]` | Logic probe: level, edge count and % low on a GPIO (default 3000 ms). Refuses the flash pins and the IR and nRF24 outputs |
 
 Source layout:
