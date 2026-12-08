@@ -6,7 +6,7 @@ Ideas for the clone that go beyond what the stock Platinum remote does. **Nothin
 
 **Idea (John, 2026-11-19):** use the A/B slider to change what the group keys do. In **A**, the group keys (1–4, ALL) work as they do now. In **B**, they trigger preset blind positions instead. That adds five one-press presets without new buttons.
 
-**Background.** On the stock remote, the slider is the Infrared Channel Selector (manual pp. 1, 18, 22): it switches the IR codes between channel A (`0101` / `0110`) and channel B (`1001` / `1010`), so that two shades close together can be told apart by point-and-press ([IR_PROTOCOL.md](IR_PROTOCOL.md)). Whether it changes any RF frame hasn't been checked. Presets are possible because the shades accept absolute-position frames from a handheld-paired ID ([RF_PROTOCOL.md](RF_PROTOCOL.md#absolute-position-experimental), 2026-11-18). The bring-up firmware already has three as serial commands (`bedtime`, `waketime`, `sunset`; see [FIRMWARE.md](FIRMWARE.md)).
+**Background.** On the stock remote, the slider is the Infrared Channel Selector (manual pp. 1, 18, 22): it switches the IR codes between channel A (`0101` / `0110`) and channel B (`1001` / `1010`), so that two shades close together can be told apart by point-and-press ([IR_PROTOCOL.md](IR_PROTOCOL.md)). It also changes the group command's action byte (checked 2026-11-25, below). Presets are possible because the shades accept absolute-position frames from a handheld-paired ID ([RF_PROTOCOL.md](RF_PROTOCOL.md#absolute-position-experimental), 2026-11-18). The bring-up firmware already has three as serial commands (`bedtime`, `waketime`, `sunset`; see [FIRMWARE.md](FIRMWARE.md)).
 
 **The trade-off.** As a mode switch, the slider can no longer select IR channel B. That costs nothing in a house where every shade is on channel A, but it would be a regression for anyone whose shades use channel B.
 
@@ -29,6 +29,14 @@ Ideas for the clone that go beyond what the stock Platinum remote does. **Nothin
 
 - ~~Which slider position is A on the handheld PCB~~ Answered at bring-up (2026-11-25, John): A is GPIO 14 low, the knob toward the BOOT edge, matching the original remote's orientation.
 - ~~Does the stock slider change any RF frame?~~ Yes: on B the group action bytes are `A3`/`23` (UP) and `A4`/`24` (DOWN), and channel-A shades obeyed them (sniffed 2026-11-25; [RF_PROTOCOL.md](RF_PROTOCOL.md#the-ab-slider-in-group-mode)).
+
+## Always send channel A (ignore the slider)
+
+**Idea (Claude, 2026-12-08; listed at John's request):** a per-board setting that makes the remote send channel A whatever the A/B slider says, kept in flash like `led swap`.
+
+- **Why:** with the slider on B, point-and-press silently stops working on shades set to A. That happened at board 1's first IR test (2026-12-08, [BRINGUP.md](BRINGUP.md)), and the case's slider can slip off the switch ([enclosure README](../hardware/enclosure/README.md), First cases: results). All our shades are on channel A, and they obey group commands with either setting.
+- **Cost:** a remote with the setting on can't operate a shade set to channel B by point-and-press, so it has to be off by default.
+- **Relation to the preset switch above:** it's the same behaviour as that idea's *preset* role for point-and-press, so the two could be one setting for the slider's role.
 
 ## A swoopier case for a later revision
 
