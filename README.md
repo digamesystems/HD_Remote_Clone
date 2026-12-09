@@ -8,6 +8,10 @@
 
 *The board inside, rev 1 (KiCad render). More in [hardware/](hardware/README.md).*
 
+![First article: a rev 1 board in its printed case, powered over USB. Grey keys on a black shell, with the indicator and two IR LEDs at the end](docs/images/first_article.jpg)
+
+*First article: a rev 1 board in its 3D-printed case, on USB power (photo).*
+
 A DIY replacement for the handheld remote used with Hunter Douglas **Platinum Technology** motorized shades (the 2013-era system, before PowerView). It's built on an ESP32 with an IR LED (plus an IR receiver on the breadboard version, for capturing the original remote) and an nRF24L01+ 2.4 GHz radio.
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas", "Platinum" and "PowerView" are their trademarks and are used here only to say what this works with.
