@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-12-08 10:45): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-09): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -228,6 +228,8 @@ What to watch for (proposed):
 
 - **Board 1 gets the colours exchanged in firmware** (decided 2026-12-08, John: board 1 only, since he'll use it for demos and wants it to match the original). `led swap on` (fw 0.9.15) is stored on that board; the LED stays as soldered. **It works** (tested by John, 2026-12-08).
 
+- **Brightness (John, 2026-12-09):** looks good in both red and green modes (also on board 2).
+
 - **For the other boards:** from this result, the WP59EGW's shortest lead is the **green** anode and goes in the pad toward the IR end, away from the square pad (inferred; confirm with a diode test before soldering).
 
 **Board 1, stage 6, first radio control (2026-11-25, John; nRF24 module in J401, USB power):**
@@ -240,3 +242,24 @@ What to watch for (proposed):
 - **`sniff`** (ch 33, 2 Mbps): 1270 packets from an original remote (ID `xx xx`), mode `20`, group 2, with action bytes `A4` then `24`, and `A3` then `23`. The firmware shows these as `?`: they aren't the `A1`/`A2` and `21`/`22` recorded in [RF_PROTOCOL.md](RF_PROTOCOL.md). The remote was the damaged one, **set to channel B** (John). A follow-up with the working remote settled it: the slider changes the group action byte (B: `A3`/`23` UP, `A4`/`24` DOWN), and the shades moved in either position. See [RF_PROTOCOL.md](RF_PROTOCOL.md#the-ab-slider-in-group-mode).
 - **All four groups respond** to the new board, and the position **presets work** (John).
 - **The board's own keys drive the shades** (fw 0.9.14, USB power): John reports it works. `pio test -e native` passed (108 of 108) before the upload.
+
+### Board 2
+
+| Stage | Result | Notes |
+|---|---|---|
+| 1–2 Unpowered, first power-up | Not reported | |
+| 3 Serial + flash | Pass, 2026-12-08 | COM10. fw 0.9.15 flashed through auto-reset with no buttons pressed, hash verified; boot printed the banner and no `nRF24 not responding` |
+| 4 Inputs + indicator | Pass, 2026-12-09 (John) | `btn` checks pass; D501 shows the right colours with `led swap` off |
+| 5 IR | Partial, 2026-12-09 (John): both LEDs fitted; point-and-press up/down works well with the slider on A | LED current (TP301/TP302) not measured |
+| 6 nRF24 | Pass, 2026-12-09 (John) | `test` passes; with a borrowed ID, group select and up/down work |
+| 7 Battery | Not started | J102 and the cell are left unfitted on both boards for now (John, 2026-12-09) |
+| 8 In the case | | |
+
+**Board 2, stages 3, 4 and 6 (2026-12-08 and 2026-12-09):**
+
+- **Fitted first (John):** the top keys, the nRF24 header and the nRF24 module. First flash with the module already in place.
+- **No remote ID in flash,** so the firmware generated one of its own at first boot. It isn't paired with any shade; for the radio test a borrowed ID was used (as on board 1).
+- **Reported by John:** "they all pass" for `test` and the `btn` checks; the group keys and UP/DOWN move shades.
+- **IR (John, 2026-12-09):** both IR LEDs fitted; point-and-press up and down work well with the A/B slider on A. LED current and the receiver capture are still to do, as on board 1.
+- **D501 fitted correctly the first time:** the colours are right without `led swap`, so board 2 doesn't need it. The lead order used wasn't recorded here; it confirms that D501 can be fitted so the colours come out right.
+- **Indicator brightness (John, 2026-12-09):** looks good in both red and green modes, on boards 1 and 2.

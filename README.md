@@ -20,7 +20,7 @@ Replace a degraded original remote with a homemade one that can:
 - **Group control (RF, 2.4 GHz):** pressing a group key (1–4 or ALL) opens a short window in which the arrows control that group over RF (green LED), as on the original.
 - Run on batteries, sleeping deeply between presses and waking on a button press.
 
-The protocols aren't documented, so the first phase was reverse engineering. This repo's firmware is the toolkit for that: it captures, dumps and replays IR, tests, scans and sniffs nRF24, and now drives shades on its own (IR with the RF wake, group commands, and pairing under its own ID). The next phase is the handheld: a custom PCB (designed, not yet built) and its firmware.
+The protocols aren't documented, so the first phase was reverse engineering. This repo's firmware is the toolkit for that: it captures, dumps and replays IR, tests, scans and sniffs nRF24, and now drives shades on its own (IR with the RF wake, group commands, and pairing under its own ID). The current phase is the handheld: a custom PCB (rev 1, five boards built; two brought up so far) and its firmware. On those boards the keys already move shades by radio and by point-and-press. Still to come: battery power and deep sleep, indicator patterns, and a final case fit.
 
 ## Where things are
 
@@ -46,7 +46,7 @@ Hardware-independent logic belongs in `lib/hdcore/` with a host unit test; hardw
 ```
 pio run -t upload         # breadboard (esp32dev)
 pio device monitor        # 115200 baud, then type help
-pio run -e handheld       # handheld PCB profile (builds; untested on hardware)
+pio run -e handheld       # handheld PCB profile (runs on rev 1 boards 1 and 2)
 pio test -e native        # host unit tests, no hardware
 ```
 
@@ -64,7 +64,7 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | RF settings on our remotes | ✅ published settings confirmed by sniffing (2026-11-11) |
 | RF wake frame for IR (`ID 01 00 80`) | ✅ sniffed from both remotes, see [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
 | RF transmit emulation | ✅ red-mode wake (`wake`, `send`) and group commands (`grp`): groups 1–4 and All, up and down (2026-11-11); group pairing under the clone's own ID (`pair`, 2026-11-12) |
-| Handheld PCB (KiCad, [hardware/](hardware/README.md)) | ✅ schematic and layout complete, DRC/ERC clean; 5 assembled boards ordered from JLCPCB 2026-11-17, received 2026-11-25. ⏳ Bring-up under way: board 1 passes the unpowered, USB power and flashing stages, its keys, A/B slider and radio work, and its own keys move shades by group (fw 0.9.14) and by point-and-press with the IR LEDs fitted (2026-12-08); the indicator lights; battery not yet tested; log in [docs/BRINGUP.md](docs/BRINGUP.md) |
+| Handheld PCB (KiCad, [hardware/](hardware/README.md)) | ✅ schematic and layout complete, DRC/ERC clean; 5 assembled boards ordered from JLCPCB 2026-11-17, received 2026-11-25. ⏳ Bring-up under way on two boards: board 1 passed the unpowered, USB power and flashing stages, and board 2 flashes too (2026-12-08). On both, the keys, A/B slider, radio and indicator work, and the board's own keys move shades by group and by point-and-press with the IR LEDs fitted (board 1: 2026-12-08; board 2: 2026-12-09). Battery not yet tested; IR LED current not yet measured; log in [docs/BRINGUP.md](docs/BRINGUP.md) |
 | Enclosure (3D-printed clamshell, [hardware/enclosure/](hardware/enclosure/README.md)) | ✅ modelled, fit checks pass against the board; test print arrived 2026-11-20 and its values are in the model; five cases ordered 2026-11-26 (`case-rev1`), printed 2026-12-02, arrived 2026-12-07; first fit: the A/B slider works but is fussy, improvements under consideration |
 | Firmware pin profile for the PCB (`pio run -e handheld`) | ⏳ runs on board 1 (2026-11-25): serial menu, keys, A/B slider, radio and battery reading work (the voltage reads about 4.5 % high), and the board's keys move shades in group mode and by point-and-press; the indicator works (2026-12-08) |
 | Final remote: button UX, indicator LED, deep sleep, enclosure | ⏳ key logic written and host-tested, and running on the breadboard through the laptop keys (fw 0.9.11–0.9.12) and on the PCB through its own keys (fw 0.9.14); LED patterns and deep sleep still to be written |
