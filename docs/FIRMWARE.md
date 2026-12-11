@@ -1,13 +1,13 @@
 # Firmware and pin map
 
-> **TL;DR** (summary checked 2026-12-08): one PlatformIO codebase with a serial menu (type `help`). The default build is for the breadboard DevKitC; `pio run -e handheld` builds for the handheld PCB. Pins for both are in [`include/pins.h`](../include/pins.h).
+> **TL;DR** (summary checked 2026-12-10): one PlatformIO codebase with a serial menu (type `help`). The default build is for the breadboard DevKitC; `pio run -e handheld` builds for the handheld PCB. Pins for both are in [`include/pins.h`](../include/pins.h).
 
 One PlatformIO codebase runs on **two hardware targets**. Which one you get depends on the build environment you pick.
 
 | Target | Build env | What it is | Status |
 |---|---|---|---|
 | **Breadboard** | `esp32dev` (default) | An ESP32-DevKitC wired to an IR receiver, an IR LED and an nRF24 module. This is where the reverse engineering was done and where the firmware is tested. | Working |
-| **Handheld PCB, rev 1** | `handheld` | The custom remote board (ESP32-WROOM-32E, keys, A/B slider, indicator LED, no IR receiver). | Runs on board 1 (2026-11-25): flashes over its own USB; serial menu, keys, A/B slider and radio work, and (2026-12-08) the IR LEDs and indicator |
+| **Handheld PCB, rev 1** | `handheld` | The custom remote board (ESP32-WROOM-32E, keys, A/B slider, indicator LED, no IR receiver). | Runs on boards 1 and 2 (2026-11-25, 2026-12-08): flashes over its own USB; serial menu, keys, A/B slider, radio, IR LEDs and indicator work, and the board's own keys move shades by group and by point-and-press. Battery and deep sleep not yet |
 
 **What this firmware is today.** It is a serial-menu toolkit (type `help` in the monitor): IR capture and replay, nRF24 self-test, scan and sniff, and commands that drive shades directly (`send`, `grp`, `pair`). It is not yet the finished handheld firmware. The remote's key logic (group window, red/green arrows, setup mode, the 5 s cap, debouncing) is written and host-tested in [`lib/hdcore/src/handheld.h`](../lib/hdcore/src/handheld.h) (fw 0.9.11), and the breadboard's laptop keys 1–4 and arrows run through it. Since fw 0.9.14 the PCB's own keys and A/B slider do too ([`keypad.h`](../lib/hdcore/src/keypad.h)); they're ignored while `ir`, `sniff` or `scan` runs, and the setup mode's green blink is coded but not yet tried. Still to write: the LED's PWM patterns and deep sleep.
 
@@ -49,7 +49,7 @@ PlatformIO + Arduino framework. Libraries: [IRremoteESP8266](https://github.com/
 ```
 pio run -t upload         # breadboard (esp32dev)
 pio device monitor        # 115200 baud
-pio run -e handheld       # handheld PCB profile (builds; untested on hardware)
+pio run -e handheld       # handheld PCB profile (runs on rev 1 boards 1 and 2)
 ```
 
 The firmware version is shown at boot and in `help`. Type `help` in the monitor. Sending any line stops a running capture, scan or sniff, except a `#` comment.

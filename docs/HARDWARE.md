@@ -1,6 +1,6 @@
 # Handheld board: design spec
 
-> **TL;DR** (summary checked 2026-11-25): the spec for the rev 1 handheld board. It has:
+> **TL;DR** (summary checked 2026-12-10): the spec for the rev 1 handheld board. It has:
 > - an ESP32-WROOM-32E
 > - one LiPo cell, charged over USB-C (MCP73831), with a power path and a 3.3 V LDO
 > - a CP2102N USB-serial bridge with auto-reset
@@ -11,7 +11,7 @@
 >
 > Build status is in the [README](../README.md#status) and [BRINGUP.md](BRINGUP.md).
 
-**Status (2026-11-25):** the schematic and layout are complete (DRC and ERC clean; see [hardware/README.md](../hardware/README.md)) and the parts list is in [BOM.md](BOM.md). Five assembled boards were ordered from JLCPCB on 2026-11-17 and arrived 2026-11-25. Bring-up is under way and not complete, so items marked *verify* still need a breadboard test, a datasheet check or more of the bring-up ([BRINGUP.md](BRINGUP.md)).
+**Status (2026-12-10):** the schematic and layout are complete (DRC and ERC clean; see [hardware/README.md](../hardware/README.md)) and the parts list is in [BOM.md](BOM.md). Five assembled boards were ordered from JLCPCB on 2026-11-17 and arrived 2026-11-25. Bring-up is under way on two boards: flashing, keys, the A/B slider, the radio, IR point-and-press and the indicator work on both. The battery and the IR LED current are not yet tested, so items marked *verify* still need a breadboard test, a datasheet check or more of the bring-up ([BRINGUP.md](BRINGUP.md)).
 
 The goal is a battery handheld that replaces the original Platinum remote. It sends point-and-press IR with our RF wake, and RF group commands, using the firmware developed on the DevKitC breadboard.
 
@@ -99,7 +99,7 @@ Free afterwards: 21 (spare since 2026-11-14), 2, 12, 15 (strapping; leave alone 
 
 **3.3 V regulator:** RT9080-33 (SOT-23-5): 600 mA, ~2 µA quiescent, about 310 mV dropout at 600 mA. The ESP32 never uses Wi-Fi or Bluetooth here, so its active current is ~40–70 mA, plus the nRF24 at ~12 mA. The LDO stays in regulation down to about VBAT 3.4 V; the firmware warns at ~3.5 V and refuses to transmit below ~3.3 V.
 
-**Battery sense:** VBAT → 1 MΩ → GPIO 39 → 1 MΩ → GND, 100 nF across the lower resistor. That's a constant 2.1 µA drain, accepted for simplicity.
+**Battery sense:** VBAT → 1 MΩ → GPIO 39 → 1 MΩ → GND, 100 nF across the lower resistor. That's a constant 2.1 µA drain, accepted for simplicity. On board 1 the firmware's reading was about 4.5 % above the metered voltage (4356 mV against 4.17 V, 2026-11-25); the cause is probably the ADC's gain and not established. Compare again with a cell fitted.
 
 **Sleep current budget (estimate):**
 
@@ -161,7 +161,7 @@ The board has **no reset reachable from outside the case**. The RESET (EN) and B
 
 Deep sleep alone isn't a risk: any of the eight keys wakes the chip (ext1).
 
-- **Bring-up:** test the auto-reset circuit first on the first board (it's still *verify*). If it fails, every reset or flash means opening the case.
+- **Bring-up:** the auto-reset circuit works: boards 1 and 2 both flashed through it with no buttons pressed (2026-11-25 and 2026-12-08). If it ever failed, every reset or flash would mean opening the case.
 - **Later revision**, if the remote goes to someone who won't open it: a **RESET pinhole next to SETUP** in the floor. Move the RESET switch to the board's underside as a 5 mm tactile switch like SETUP's, and add one floor hole.
 
 ### Other schematic parts that matter to the enclosure (reviewed 2026-11-13)
@@ -203,6 +203,7 @@ Layout: 100 nF right at the socket's VCC/GND pins, the 10 µF next to it, solid 
 ## Indicator LED
 
 - **Part (2026-11-15): Kingbright WP59EGW**, 5 mm red/green, common cathode, white diffused; lead order 1 = red anode, 2 = cathode, 3 = green anode, matching the footprint. GaP green (2.2 V typ), so the resistors below fit.
+- **Fitting warning:** pad 1, the **square** pad, is the **red anode**. Unlike the IR LEDs, the square pad is not ground, and the cathode is the middle pad. Board 1's D501 went in with its outer leads reversed (red and green swapped, worked around with `led swap on`; found 2026-12-08, John). Board 2's, fitted the right way round, showed the right colours with no swap. From that result, the shortest lead is the green anode and goes in the pad toward the IR end (inferred; diode-test the leads before soldering).
 - **Mounting:** the LED sits **flush on the board** and a **Bivar PLP2-250 light pipe** (3 mm, press-fit into a 2.92 mm hole in the key face) carries the light to the face. The board sets the LED height and the face sets the pipe height, so nothing needs adjusting at assembly, and the LED isn't exposed to knocks. Pipe end to LED dome: ~0.95 mm (checked by `hardware/enclosure/assembly.py`). Flush mounting is standard practice; keep each joint to 2–3 s (it's ~1.6 mm below the lens against the datasheet's 2 mm rating). The copper under the LED body (a GND stub, a tented via, the LED_G_A track) is all under solder mask and away from the leads, per Kingbright's mounting note.
 - Red: GPIO 22 → 330 Ω. Green: GPIO 16 → 270 Ω. About 4 mA each, PWM for brightness.
 - Behaviour copies the original (manual): red while sending IR; steady green on a group command and during the group window; flashing green in setup mode; red flashes at low battery (our choice).
@@ -211,12 +212,12 @@ Layout: 100 nF right at the socket's VCC/GND pins, the 10 µF next to it, solid 
 ## Buttons and switch
 
 - 8 tactile switches: UP, DOWN, 1–4, ALL, SETUP (SETUP recessed). Each one connects 3V3 to its GPIO, with **100 kΩ pull-down** and an optional 100 nF debounce cap. No current flows unless a button is pressed.
-- A/B slide switch (SPDT): GPIO 21 to 3V3 (B) or GND (A). No pull needed. It draws no current in either position.
+- A/B slide switch (SPDT): GPIO 14 (via R202) to 3V3 (B) or GND (A). No pull needed. It draws no current in either position. On rev 1, A is the knob toward the BOOT edge, as on the original remote (confirmed on board 1, 2026-11-25).
 - The firmware debounces (~20–30 ms) and reads which button caused the wake with `esp_sleep_get_ext1_wakeup_status()`.
 
 ## Board assembly (planned 2026-11-13; ordered 2026-11-17)
 
-**JLC assembles the SMD parts:** the ESP32-WROOM-32E, CP2102N, charger, LDO, FETs and transistors, all passives, the A/B slide switch, and the USB-C receptacle (SMD pads plus through-hole shell legs, routine for JLC). The schematic sticks to parts JLC stocks for this reason.
+**JLC assembles the SMD parts:** the ESP32-WROOM-32E, CP2102N, charger, LDO, FETs and transistors, all passives, the A/B slide switch, and the USB-C receptacle (SMD pads plus through-hole shell legs). On board 1 the four shell legs arrived only partly filled with solder, so look at them and top them up by hand before first use ([BRINGUP.md](BRINGUP.md), stage 1). The schematic sticks to parts JLC stocks for this reason.
 
 **The THT parts are hand-soldered**, about 40 easy joints:
 
@@ -225,7 +226,7 @@ Layout: 100 nF right at the socket's VCC/GND pins, the 10 µF next to it, solid 
 | Key switches, 6 × 6 mm, 13 mm tall | 7 | flat on the board, soldered from underneath |
 | SETUP switch, 6 × 6 mm, 5 mm tall | 1 | mounted on the **underside** (plunger down, behind the floor pinhole), soldered on top |
 | IR LEDs (TSAL6200) | 2 | legs bent 90° so the axis is **3.0 mm above the board** (footprint `..._Horizontal_O1.27mm_Z3.0mm`); a small printed bending jig helps |
-| Indicator LED (5 mm, 3-lead, Kingbright WP59EGW) | 1 | seated **flush on the board**; a light pipe in the key face carries the light, so its height needs no adjusting. Diode-test the leads first and keep each joint to 2–3 s |
+| Indicator LED (5 mm, 3-lead, Kingbright WP59EGW) | 1 | seated **flush on the board**; a light pipe in the key face carries the light, so its height needs no adjusting. **Square pad = red anode, not ground** (see Indicator LED above). Diode-test the leads first and keep each joint to 2–3 s |
 | Light pipe (Bivar PLP2-250) | 1 | presses into the key face (not soldered); test-fit it and glue it if the printed hole is loose |
 | nRF24 socket (2×4) | 1 | Samtec SLW-104-01-G-D, low-profile (decided 2026-11-16, John; module pins trimmed to ~2.6 mm) |
 | Battery JST (S2B-PH-K-S, DigiKey 455-1719-ND) | 1 | hand-fitted (John, 2026-11-17), not placed by JLC. Genuine JST PH, so it mates with Adafruit's plug; meter the battery's polarity first |
@@ -276,7 +277,7 @@ Needed: 6 × 6 mm, 4 straight through-hole legs at **6.5 × 4.5 mm** (KiCad `SW_
 | Charger caps | 4.7 µF on VBUS and VBAT | MCP73831 datasheet minimum |
 | Power path | D102 STPS1H100AY (SMA), Q104 AO3401A, R114 100 kΩ VBUS→GND, TP102 on VSYS | Microchip AN1149; see [Power](#power). LDO input (U104 pins 1, 3) and C107 moved to VSYS (2026-11-13) |
 | Charge LED | D101 Kingbright APA1606SURCK (LCSC C3034753), red **side-view** 1.6 × 0.6 mm; 1 kΩ (R111) from VBUS to STAT, ~3 mA | lit while charging. Changed 2026-11-14 from a top-view 0603 (C2286): the case had no window for it. D101 sits at the back edge (KiCad (28.6, 72.25), lens facing −X), between the board's corner cutout and J101, and shines through a hole in the end wall about 8 mm from the USB-C centre line, on the flat part of the wall. Window in the case: a 1.6 mm hole through the back wall (`CHG_*` in `remote_box.py`, added 2026-11-14), centred on the LED's emitting face, 0.7 mm clear of the USB-C plug pocket |
-| Battery connector | JST-PH 2-pin, side entry (S2B-PH-K) | + and − on the silkscreen; *check the cell's polarity* |
+| Battery connector | JST-PH 2-pin, side entry (S2B-PH-K) | + and − on the silkscreen; the cell's plug was metered 2026-11-26 (red +, black −); still *check pin 1 is +* once J102 is fitted |
 | Reverse-polarity FET | Q103, AO3401A (SOT-23), gate to GND | see [Power](#power); placed last so the earlier references kept their numbers |
 | LDO | RT9080-33GJ5, 1 µF in and out | drawn with the AP2112K symbol (same SOT-23-5 pinout: 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT). Checked 2026-11-13 against Richtek DS9080-09: pinout matches; EN may be tied to VIN (must not float); C_IN ≥ 1 µF; C_OUT ≥ 1 µF nominal, ≥ 0.7 µF effective. The ESP32's 10 µF + 100 nF on the MCU sheet sit on the same rail. Dropout 0.31 V typ / 0.53 V max at 600 mA; far less at our ~120 mA |
 
@@ -298,7 +299,7 @@ The ESP32 core, USB-serial and auto-reset were compared line by line against Esp
 | EN RC | 10 kΩ / 1 µF (datasheet, checklist); DevKitC uses 0.1 µF | 10 kΩ / 1 µF, C203 ~5 mm from the pin | ✓. Keep the EN trace short (checklist) |
 | Slow supply ramps | checklist: for slow rise/fall (e.g. battery charging) an RC may not be enough; consider a supervisor (~3.0 V) on EN | none | Accepted for now: the power path gives a fast VSYS from USB, and the firmware cuts off at ~3.3 V VBAT, well above the ESP32's operating minimum. Revisit if bring-up shows resets during slow battery discharge or recovery |
 | Strapping pins | GPIO0 pull-up, no large caps on IO0; GPIO2 low/float; MTDI (GPIO12) low; MTDO; GPIO5 high | IO0: internal pull-up + BOOT + Q102, no cap; GPIO2, 12, 15 unconnected; GPIO5 = CSN with 100 kΩ pull-up | ✓ |
-| Auto-reset | DTR/RTS → 10 kΩ → 2 NPN (DevKitC) | same, MMBT3904 | ✓ (still *verify* on the first board) |
+| Auto-reset | DTR/RTS → 10 kΩ → 2 NPN (DevKitC) | same, MMBT3904 | ✓ (works on boards 1 and 2) |
 | U0TXD series resistor | 499 Ω for harmonic suppression (checklist); DevKitC 0 Ω | R107 10 kΩ (chosen for back-powering) | ✓; slower edges, fine at 921 600 baud |
 | CP2102N | VBUS divider 22.1 k / 47.5 k; 4.7 µF + 0.1 µF (DevKitC) | 22 k / 47 k; 4.7 µF + 100 nF per pin | ✓ |
 | USB ESD | ESD diodes on D+/D− (DevKitC: LESD5D5.0) | USBLC6-2SC6 | ✓ |
@@ -348,7 +349,7 @@ Part references are numbered by sheet: 1xx Power and USB, 2xx MCU, 3xx IR.
 | Mounting holes | H601–H604, M2 (2.2 mm, unplated) on the Test and debug sheet | at (±61, ±15.5) mm from the board centre, ~5.5 mm head keep-outs; for M2 self-tappers into the case standoffs (2026-11-13) |
 | Key pull-downs | 100 kΩ each, plus 100 nF debounce caps C501–C508 (fitted by JLC since 2026-11-15; were DNP) | ~10 ms release filter; the firmware still debounces |
 | A/B switch | SPDT slide (PCM12 footprint): common to GPIO 14 via R202 (moved from 21 on 2026-11-14), throws to GND (A) and 3V3 (B) | confirmed on board 1 (2026-11-25): A is the knob toward the BOOT edge, left with the remote pointing away, as on the original |
-| Indicator | 3-lead red/green common cathode, 5 mm; red 330 Ω, green 270 Ω | *check which outer leg is red* on the part bought |
+| Indicator | 3-lead red/green common cathode, 5 mm; red 330 Ω, green 270 Ω | pin 1 (the square pad) is the red anode, per the datasheet; board 1 was fitted reversed, board 2 correctly (2026-12-08/09) |
 
 ## Test points (2026-11-12)
 

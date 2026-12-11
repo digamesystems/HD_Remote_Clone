@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-12-09): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-10): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -38,7 +38,7 @@ The boards don't need to wait for the enclosure test piece (noted 2026-11-16): e
   - Bill of Materials page: every part matches its LCSC number and is in stock.
   - Component Placements page: every polarized part lines up with its pin-1 dot. D301/D302 band at the silkscreen bar; D101, D102; Q101–Q104, Q301, Q302; U101–U104 and U201's pin 1; USB-C overhanging the edge as designed. JLC's CPL rotations for SOD-123 and SOT-23 can come out 180° off. Fix rotations on that page; a footprint problem means fixing KiCad and re-exporting.
 - [x] **At ordering** (2026-11-17, John): look at the placement page again before paying (stock can change). After paying, watch email for a day or so: JLC's engineers may query a placement and hold assembly until you reply.
-- [ ] **Hand-assembly parts** (hand-fitted, not from JLC; prices and stock checked 2026-11-17):
+- [x] **Hand-assembly parts** (hand-fitted, not from JLC; prices and stock checked 2026-11-17):
   - [x] IR LEDs D303/D304: **2 Bridgold kits ordered from Amazon, 2026-11-17 (John)**. The kit's 5 TSAL6200 each, with the 5 from the first kit, give 10 for 5 boards. DigiKey's genuine TSAL6200 was out of stock (21-week lead time).
   - [x] **DigiKey, ordered 2026-11-17 (John):** J401 socket 612-SLW-104-01-G-D-ND ×10; D501 Kingbright WP59EGW 754-1232-ND ×10 (not "1747631", which is DigiKey's product ID); Bivar PLP2-250 light pipes 492-1153-ND ×15 (the fit test uses four hole sizes); J102 JST S2B-PH-K-S 455-1719-ND ×10.
   - [x] **DigiKey, sink-test parts, same order:** 1N4148 1N4148FS-ND ×10, PN2222A PN2222AFS-ND ×5, 470 Ω 470QBK-ND ×10, 100 kΩ 13-CFR-25JB-52-100K-ND ×10, 3.3 Ω 3.3QBK-ND ×10 (R_E as on the board), 4.7 Ω 4.7QBK-ND ×10 (the fallback, about 110 mA). This replaces the two 6.8 Ω in parallel below. The DigiKey order total was $44.67 (subtotal $29.16, shipping $8.49, tariff $3.73, sales tax $3.29), all ten lines in stock, FedEx Ground.
@@ -52,7 +52,7 @@ The boards don't need to wait for the enclosure test piece (noted 2026-11-16): e
 - [ ] **IR current-sink breadboard test** (the *verify* in [HARDWARE.md](HARDWARE.md), IR transmitter; never run, confirmed 2026-11-16). Needs 2× 1N4148 and an NPN (PN2222A or 2N2222), 470 Ω, 100 kΩ, 3.3 Ω for R_E (and 4.7 Ω for the fallback test), a TSAL6200 (parts on the DigiKey list above). GPIO 4 → 470 Ω → base node; node → two diodes in series → GND, and → 100 kΩ → GND; emitter → R_E → GND; collector → LED cathode; LED anode → supply. `send up 3000`, scope across R_E (I = V_peak / R_E) and the base node (~1.3 V), at 3.3 V and 4.2 V LED supply. Pass: the two currents within ~10 % of each other, none above 200 mA. A 2N2222's Vbe differs from the BC817-40's, so this proves the regulation, not the board's exact current (stage 5).
 - [x] `python -I hardware/tools/check_pins.py` passes (pins.h matches the schematic; rechecked 2026-11-17).
 - [x] `pio run -e handheld` builds (2026-11-18, fw 0.9.4).
-- [ ] **Keys on the breadboard** (proposed 2026-11-24, with the new 6 × 6 mm switches): shake out the handheld's key handling before the boards arrive. Wire UP and DOWN to GPIO 32 and 33, active high with 10 kΩ pull-downs (the breadboard map in `include/pins.h` already has them), and set the breadboard's `HW_BUTTONS = true` in `include/hw_config.h`. Exercise press, hold until the shade moves, and tap to stop or reverse. A group key (ALL or G4) needs a free GPIO added to the breadboard map first.
+- [ ] **Keys on the breadboard** (proposed 2026-11-24, with the new 6 × 6 mm switches). *Overtaken, not run:* the boards arrived and the keys were exercised on the PCB itself (2026-11-25); close this item if you agree. The plan was to shake out the handheld's key handling before the boards arrive. Wire UP and DOWN to GPIO 32 and 33, active high with 10 kΩ pull-downs (the breadboard map in `include/pins.h` already has them), and set the breadboard's `HW_BUTTONS = true` in `include/hw_config.h`. Exercise press, hold until the shade moves, and tap to stop or reverse. A group key (ALL or G4) needs a free GPIO added to the breadboard map first.
 
 ## Board handling (OSP finish)
 
@@ -106,9 +106,9 @@ Underside test pads: TP102 VSYS, TP602 +3V3, TP603 VBUS, TP601 VBAT, TP608 VBAT_
 ## Stage 4: inputs and indicator
 
 1. `btn` with nothing pressed: every key 0. Then hold each key in turn and run `btn`: exactly that key reads 1 (UP, DOWN, ALL, G1–G4, SETUP; SETUP is on the underside).
-2. A/B slider: `btn` in each position. **Record which position reads A** (the firmware currently assumes GPIO 14 high = B), and fix `main.cpp`/the docs if it's the other way.
+2. A/B slider: `btn` in each position. **Record which position reads A** (the firmware assumes GPIO 14 high = B; confirmed on board 1, 2026-11-25), and fix `main.cpp`/the docs if it's the other way.
 3. `btn` VBAT reading: with no cell it reflects the charger output; recheck in stage 6.
-4. Indicator D501: `led r`, `led g`, `led both`, `led off`. Red and green should each light alone (a swap means D501's lead order doesn't match the footprint), and `both` should look amber-ish.
+4. Indicator D501: `led r`, `led g`, `led both`, `led off`. Red and green should each light alone (a swap means D501 was fitted with its outer leads reversed: the square pad is the red anode, and `led swap on` is the workaround), and `both` should look amber-ish.
 
 ## Stage 5: IR
 

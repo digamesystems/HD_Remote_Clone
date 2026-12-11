@@ -1,6 +1,6 @@
 # HD Platinum IR protocol (point-and-press / red mode)
 
-> **TL;DR** (summary checked 2026-11-25 14:45): only the UP and DOWN arrows send IR, and only outside the green group window. A frame is a 2.75 ms header mark and space, then 4 pulse-distance bits (MSB first). Frames repeat back to back every 17.19 ms while the key is held, with no toggle bit, counter or shade address. Codes: channel A UP `0101`, DOWN `0110`; channel B UP `1001`, DOWN `1010`. The carrier is 40 kHz per the manual; the clone's 39.7 kHz works. **IR alone doesn't move a shade:** it also needs the RF wake frame `ID 01 00 80` ([RF_PROTOCOL.md](RF_PROTOCOL.md)), and a sleeping shade needs RF and IR together for about 1–2 s.
+> **TL;DR** (summary checked 2026-12-10): only the UP and DOWN arrows send IR, and only outside the green group window. A frame is a 2.75 ms header mark and space, then 4 pulse-distance bits (MSB first). Frames repeat back to back every 17.19 ms while the key is held, with no toggle bit, counter or shade address. Codes: channel A UP `0101`, DOWN `0110`; channel B UP `1001`, DOWN `1010`. The carrier is 40 kHz per the manual; the clone's 39.7 kHz works. **IR alone doesn't move a shade:** it also needs the RF wake frame `ID 01 00 80` ([RF_PROTOCOL.md](RF_PROTOCOL.md)), and a sleeping shade needs RF and IR together for about 1–2 s.
 
 Reverse engineered on 2026-11-07 from the original Platinum remote. The source of truth in code is [`lib/hdcore/src/hd_ir.h`](../lib/hdcore/src/hd_ir.h).
 
@@ -340,7 +340,7 @@ The small-hole result agrees with the foil tube, but on its own it was weak: the
 
 ### Next
 
-1. **Clone alone:** ✅ works (2026-11-11, above). The controls are done (2026-11-12): with `wake off`, IR alone gets no response, and a made-up ID's wake still works (see [RF_PROTOCOL.md](RF_PROTOCOL.md)). Still to do: improve IR range (a second LED, a wider-angle LED, or a test of the off-axis aim).
+1. **Clone alone:** ✅ works (2026-11-11, above). The controls are done (2026-11-12): with `wake off`, IR alone gets no response, and a made-up ID's wake still works (see [RF_PROTOCOL.md](RF_PROTOCOL.md)). Still to do: improve IR range (a second LED, a wider-angle LED, or a test of the off-axis aim). The handheld board has two LEDs, and its beam looks wider than the original remote's single LED (John, 2026-12-08); point-and-press works on all his shades from boards 1 and 2 with the slider on A. Range hasn't been measured.
 2. **Receptive window.** Partly answered 2026-11-15: the time since the last command matters more than the RF-to-IR layout, and a 1–2 s press wakes a sleeping shade (see above). Still open: the `seq gap` sweep (its first attempt was spoiled by the tape), how long until the shade sleeps (sweep the pause between presses), whether rotating channels within each step shortens the wake, and the real remote's hold-to-reverse time.
 3. ~~**nRF24 sniff**~~ Done 2026-11-11: red-mode presses send `ID 01 00 80`, as predicted. See [RF_PROTOCOL.md](RF_PROTOCOL.md).
 4. **Measure the foil directly** with a module at the tube's mouth, remote bare vs. wrapped.

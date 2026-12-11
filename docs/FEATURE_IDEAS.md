@@ -21,7 +21,7 @@ Ideas for the clone that go beyond what the stock Platinum remote does. **Nothin
 - **Indicator LED:** a distinct pattern while a preset is sending (for example blinking green). Each step takes about 1.8 s on air, and the pattern also shows which mode the remote is in.
 - **Repeating is safe.** Positions are absolute, and a shade already at its target doesn't move. The remote gets no confirmation from the shades, so "press again if one didn't move" is a reasonable answer.
 - **Editing presets:** stored in flash and edited over USB serial, so changing one needs no rebuild. A phone page with sliders is proposed below ([Web interface](#web-interface-and-an-always-on-bridge)).
-- **Testable before the boards arrive:** the key-to-action logic can live in `lib/hdcore/` with host tests.
+- **Built that way:** the key-to-action logic lives in `lib/hdcore/` with host tests (`handheld.h`, `keypad.h`), and now runs on the boards' own keys.
 
 **Alternative considered (Claude):** keep the slider stock and run a key's preset on a long press (about 1 s). It costs no switch position, but it's less discoverable, and a slow tap could fire it by accident. The switch, with the setting above, is the recommended option.
 
