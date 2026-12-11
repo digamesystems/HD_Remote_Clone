@@ -1,12 +1,13 @@
 # Hunter Douglas Platinum remote replacement
 
-A DIY replacement for a Hunter Douglas **Platinum Technology** remote (manual © 2013, pre-PowerView): ESP32 + nRF24 + IR, PlatformIO, Arduino framework. The breadboard clone already does everything the original remote does (point-and-press, group commands, pairing under its own ID, absolute position). Current phase: handheld PCB rev 1 bring-up (5 boards ordered 2026-11-17, tag `hw-rev1`) and the handheld firmware.
+A DIY replacement for a Hunter Douglas **Platinum Technology** remote (manual © 2013, pre-PowerView): ESP32 + nRF24 + IR, PlatformIO, Arduino framework. The breadboard clone already does everything the original remote does (point-and-press, group commands, pairing under its own ID, absolute position). Current phase: handheld PCB rev 1 bring-up (5 boards ordered 2026-11-17, arrived 2026-11-25, tag `hw-rev1`; boards 1 and 2 brought up so far) and the handheld firmware.
 
 This file holds rules and stable facts only. Status, results and plans live in the docs (see **Where things live**); read the relevant doc before working in an area, and record new findings there, not here.
 
 ## Working conventions (shorthand commands)
 - **Single-letter commands** (fast dev loop; letters combine, e.g. "cp", "cpd", "t1 d"; run in the order c → p → d):
   - **"d"**: deploy. One step, no tests: `pio run -t upload --upload-port COM11` (builds and uploads; a failed build uploads nothing), then reopen the serial monitor in a separate window (`Start-Process pio device monitor --port COM11 --baud 115200 --filter time`).
+    - That is the **breadboard** (COM11). A handheld board needs its own port and env: `powershell -File scripts/deploy.ps1 -Port <COMx> -Env handheld`. Each board's CP2102N gets its own COM number (board 1 was COM13, board 2 COM10 in December 2026): check the port list, don't assume. Say which board a deploy went to.
   - **"c"**: local git commit of all current changes with a descriptive message. Runs `pio run` first and halts if the build fails (the user's rule: never commit a broken build). No tests.
   - **"p"**: push to GitHub (`origin/main`, **public** repo digamesystems/HD_Remote_Clone, so redact the remote IDs before pushing). If any pushed commit hasn't passed t1, say so.
   - **"t1"**: Tier 1 native tests, `pio test -e native`.
