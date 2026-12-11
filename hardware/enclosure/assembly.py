@@ -108,7 +108,11 @@ INPUT_SOURCES = {
     "SW_H": ("datasheet", "TS02-66-130, 13.0 mm"), "IND_LED_H": ("datasheet", "Kingbright WP59EGW"),
     "PIPE_L": ("datasheet", "Bivar PLP2-250"), "USB_W": ("datasheet", "HRO TYPE-C-31-M-12 shell"),
     "BATT_W": ("datasheet", "cell drawing 30 x 35 x 5; one cell measured 35.5 x 29.4 x 5.0 (John 2026-11-26)"),
-    "AB_SW_BODY": ("measured", "board 1: can about 1.7 above the board (John 2026-11-26); 2.8 x 6.7 datasheet"), "AB_SW_ACT": ("measured", "board 1: about 1.0 thick (John 2026-11-26)"),
+    "AB_SW_BODY": ("measured", "board 1: can about 1.7 above the board (John 2026-11-26); 2.8 x 6.7 datasheet"), "AB_SW_ACT": ("datasheet", "sticks out 1.5 (top-down photo of board 1 about 1.6, 2026-12-11; KiCad model "
+                                   "1.43); about 1.0 thick (John 2026-11-26)"),
+    "AB_LEAD_L": ("photo estimate", "SW509's leads about 1.05 beyond the body (top-down photo, 2026-12-11; model 0.77)"),
+    "AB_LEAD_H": ("photo estimate", "leads flat on the board, 'very low, like the CAD' (John 2026-12-11); "
+                                    "model's leads 0.16 thick; 0.4 allows for solder"),
     "PIN_PROTRUDE": ("guess", "THT pin tips below the board (design allowance)"),
     # test print, reported by John 2026-11-21 (README, Test piece)
     "SO_HOLE_D": ("measured", "test print: M2 x 6 held well in the key fixture's 1.8 mm posts"),
@@ -287,6 +291,9 @@ def build_parts(m):
     p["A/B switch"] = p["A/B switch"] + Part(children=[
         Pos(sw_x + dx, dy, top) * Box(0.8, 1.0, 0.3, align=(Align.CENTER, Align.CENTER, Align.MIN))
         for dx, dy in tabs])
+    # the three signal leads and their solder, on the body's front face (toward the IR end), one strip
+    p["A/B switch"] = p["A/B switch"] + Pos(sw_x + bx / 2, 0, top) * Box(
+        m["AB_LEAD_L"], by, m["AB_LEAD_H"], align=(Align.MIN, Align.CENTER, Align.MIN))
     ab_info = {"notch_top": notch_top, "board_top": top, "act_top": top + bh / 2 + ah / 2,
                "act_bot": top + bh / 2 - ah / 2, "tabs": [(sw_x + dx, dy) for dx, dy in tabs]}
 
@@ -444,6 +451,71 @@ def check(m, p, info):
     ok(ov(lifted, top) < 1e-3 and all(ov(lifted, act.moved(Location((0, d, 0)))) > 1e-6
                                       for d in (nudge, -nudge)),
        f"A/B notch still holds the actuator with the slider lifted against the face ({m['AB_FACE_PLAY']} mm)")
+    # saddle (proposed 2026-12-11): probed on the printed part, not taken from the constants
+    sx, body_front, body_back = info["sw_x"], info["sw_x"] + bx / 2, info["sw_x"] - bx / 2
+    s = p["A/B slider"]
+    # probe only the switch body's height band, below the saddle's bridge and the plate, which both
+    # span the whole switch
+    probe = lambda x0, x1: s & (Pos((x0 + x1) / 2, 0, t0) * Box(
+        x1 - x0, 40, bh, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+    block = probe(body_back - 5, body_back)          # the notched block, behind the switch
+    block_front = block.bounding_box().max.X
+    overlap = m["AB_SW_ACT"][0] - (body_back - block_front)
+    if m["AB_SADDLE"]:
+        front = probe(body_front, body_front + 5)        # the front leg
+        fb = front.bounding_box() if front is not None else None
+        ok(fb is not None, "A/B saddle's front leg present")
+        if fb is not None:
+            clear = fb.min.X - body_front
+            back_gap = body_back - block_front
+            ok(0.1 - 1e-3 <= clear <= 0.3, f"A/B saddle: front leg {clear:.2f} mm in front of the switch body, "
+               f"block {back_gap:.2f} mm behind it, at rest (front: want 0.1-0.3)")
+            # the bridge over the can: probed straight above the body
+            over = s & (Pos(sx, 0, t0) * Box(bx, 40, 20, align=(Align.CENTER, Align.CENTER, Align.MIN)))
+            roof = over.bounding_box().min.Z - (t0 + bh) if over is not None else -1
+            ok(roof >= 0.2 - 1e-3 and all(ov(s.moved(Location((0, dy, 0))), body) < 1e-6
+                                         for dy in (0, m["AB_TRAVEL"])),
+               f"A/B saddle bridges the switch ({roof:.2f} mm over the can) at both ends of travel")
+            leads = Pos(body_front, 0, t0) * Box(m["AB_LEAD_L"], by, m["AB_LEAD_H"],
+                                                 align=(Align.MIN, Align.CENTER, Align.MIN))
+            lift = fb.min.Z - (t0 + m["AB_LEAD_H"])
+            ok(lift >= m["AB_LEAD_LIFT"] - 1e-3 and all(
+                ov(s.moved(Location((0, dy, 0))), leads) < 1e-6 for dy in (0, m["AB_TRAVEL"])),
+               f"A/B saddle's front leg clears the switch's leads at both ends ({lift:.2f} mm above them)")
+            # bearing band: where the leg's inner face is flat, probed in a 0.05 mm slice at that face
+            # (a chamfer or rounding on its bottom edge would shrink it)
+            face = s & (Pos(fb.min.X, 0, t0) * Box(0.05, 40, bh, align=(Align.MIN, Align.CENTER, Align.MIN)))
+            band = t0 + bh - face.bounding_box().min.Z if face is not None else 0.0
+            ok(band >= 0.5, f"A/B saddle's front leg bears flat on the body's face over {band:.2f} mm "
+               f"(want >= 0.5)")
+            # worst case: the slider drifts back until the front leg touches the body; the notch must
+            # still hold the actuator
+            moved_back = s.moved(Location((-clear, 0, 0)))
+            held = (ov(moved_back, body) < 1e-3 and all(ov(moved_back, act.moved(Location((0, d, 0)))) > 1e-6
+                                                        for d in (nudge, -nudge)))
+            left = overlap - clear
+            ok(held and left >= 0.5, f"A/B notch keeps {left:.2f} mm of the actuator with the front leg against "
+               f"the body (want >= 0.5; {overlap:.2f} at rest)")
+    else:
+        out.append(f"  --   A/B saddle off (case-rev1 slider): {overlap:.2f} mm of actuator in the notch "
+                   f"at rest, nothing stops the foot drifting back")
+    # tilt: how far the slider can rock front-to-back, and how far that moves its foot off the actuator.
+    # Slow (minutes), so only with --tilt.
+    if not TILT:
+        out.append("  --   A/B tilt scan skipped (run with --tilt)")
+    else:
+        t = tilt_scan(m, p, info, block_front, overlap)
+        for line in t["lines"]:
+            out.append("  --   " + line)
+        if t["error"]:
+            ok(False, t["error"])
+        elif m["AB_SADDLE"]:
+            ok(t["left"] >= 0.5, f"A/B slider tipped as far as it goes ({t['max']:.1f} deg, stopped by "
+               f"{t['cause']}) still holds {t['left']:.2f} mm of the actuator (want >= 0.5)")
+        else:
+            out.append(f"  --   A/B case-rev1 slider: tips to {t['max']:.1f} deg (stopped by {t['cause']}); "
+                       + (f"loses the actuator from {t['lost']:.1f} deg" if t["lost"] is not None
+                          else f"keeps {t['left']:.2f} mm of the actuator"))
 
     # end walls: openings on the flat part, USB pads on the board, routing room, heights
     flat = W / 2 - m["CORNER_R"]
@@ -543,6 +615,89 @@ def check(m, p, info):
 # the board (USB-C J101's model is missing from KiCad's library), or aren't on the board at all.
 BOARD_REPLACES = {"PCB", "key switches", "IR LEDs", "ESP32", "A/B switch", "SETUP switch",
                   "indicator LED", "nRF socket", "battery JST"}
+
+
+TILT = False            # --tilt: run the A/B slider tilt scan (slow) and print it angle by angle
+
+
+def tilt_scan(m, p, info, block_front, overlap, step=0.5, max_deg=20.0):
+    """Rock the A/B slider (at position A) front-to-back in the direction that swings its foot off the
+    actuator: knob top toward the IR end, foot toward the buttons. The slider turns about its foot's
+    front bottom edge (the edge it rocks on, sitting on the board) and is free to slide along the
+    remote; lifting off the board isn't searched. At each angle, find the slider positions that touch
+    nothing (top shell, board, switch with its leads, keycaps), and from them the furthest the foot
+    can drift back. Returns the largest angle, what stops it, the drift there, the actuator left in
+    the notch, and the angle at which the notch loses the actuator (None if it never does)."""
+    from math import sin, radians
+    s = p["A/B slider"]
+    t0 = m["Z0"] + m["PCB_TOP_Z"]
+    pivot = Axis((block_front, 0, t0), (0, 1, 0))
+    sb = s.bounding_box()
+    region = Pos((sb.min.X + sb.max.X) / 2, (sb.min.Y + sb.max.Y) / 2, t0 - 0.5) * Box(
+        sb.max.X - sb.min.X + 8, sb.max.Y - sb.min.Y + 6, sb.max.Z - t0 + 2,
+        align=(Align.CENTER, Align.CENTER, Align.MIN))
+    obstacles = {}
+    for name, obj in (("top shell", m["top"]), ("board", p["PCB"]), ("switch", p["A/B switch"]),
+                      ("keycaps", p["keycaps"])):
+        clip = obj & region
+        if clip is not None and clip.volume > 1e-6:
+            obstacles[name] = clip
+    h_slot = m["FACE_UNDER"] + m["TOP_T"] / 2 - t0      # middle of the slot, above the pivot
+
+    def hits(deg, dx):
+        moved = s.rotate(pivot, deg).moved(Location((dx, 0, 0)))
+        return {n: v for n, o in obstacles.items() if (v := ov(moved, o)) > 1e-4}
+
+    def free_dx(deg):
+        dx0 = -h_slot * sin(radians(deg))               # keeps the knob centred in the slot
+        for off in (0, -0.05, 0.05, -0.1, 0.1, -0.15, 0.15, -0.2, 0.2, -0.3, 0.3):
+            if not hits(deg, dx0 + off):
+                return dx0 + off
+        return None
+
+    def back_limit(deg, dx_free):                       # furthest the foot can go back at this angle
+        lo, hi = dx_free - 4.0, dx_free
+        for _ in range(9):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if not hits(deg, mid) else (mid, hi)
+        return hi
+
+    res = {"lines": [], "error": None, "max": 0.0, "cause": "?", "left": overlap, "lost": None}
+    if hits(0, 0):
+        res["error"] = f"A/B tilt scan: slider touches {sorted(hits(0, 0))} at rest"
+        return res
+    rows, last_ok, deg = [], 0.0, 0.0
+    while deg <= max_deg:
+        dx = free_dx(deg)
+        if dx is None:
+            break
+        drift = -back_limit(deg, dx)
+        rows.append((deg, drift, overlap - drift))
+        if res["lost"] is None and overlap - drift <= 0:
+            res["lost"] = deg
+        last_ok, deg = deg, deg + step
+    lo, hi = last_ok, min(deg, max_deg)                 # refine the limit to 0.05 deg
+    while hi - lo > 0.05 and hi > lo:
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if free_dx(mid) is not None else (lo, mid)
+    res["max"] = lo
+    dx = free_dx(lo)
+    res["drift"] = -back_limit(lo, dx)
+    res["left"] = overlap - res["drift"]
+    if res["lost"] is None and res["left"] <= 0:
+        res["lost"] = lo
+    # what stops it: the obstacles hit just past the limit, with the slider as centred as it gets
+    past = lo + 0.2
+    best = min(((sum(h.values()), h) for off in (0, -0.1, 0.1, -0.2, 0.2)
+                if (h := hits(past, -h_slot * sin(radians(past)) + off))), key=lambda t: t[0], default=(0, {}))
+    res["cause"] = " and ".join(sorted(best[1])) or f"the {max_deg:.0f} deg scan limit"
+    res["lines"].append(f"A/B tilt scan ({'saddle' if m['AB_SADDLE'] else 'case-rev1'} slider): tips to "
+                        f"{lo:.1f} deg, the foot then drifts {res['drift']:.2f} mm back; "
+                        f"{max(res['left'], 0):.2f} of {overlap:.2f} mm of the actuator left in the notch")
+    if TILT:
+        res["lines"].append("   tilt deg   foot drift mm   actuator left mm")
+        res["lines"] += [f"   {d:8.1f}   {dr:13.2f}   {max(lft, 0):16.2f}" for d, dr, lft in rows]
+    return res
 
 
 def load_board(path, m):
@@ -692,7 +847,11 @@ def main():
                     help=f"nRF24 socket body height (default {NRF_SOCKET_H}, Samtec SLW; standard header: 8.5)")
     ap.add_argument("--sweep", nargs="+", metavar=("NAME", "VALUE"),
                     help="rebuild and check with a model constant set to each value")
+    ap.add_argument("--tilt", action="store_true",
+                    help="run the A/B slider's tilt scan (minutes) and print it angle by angle")
     args = ap.parse_args()
+    global TILT
+    TILT = args.tilt
     if args.nrf_socket_h is not None:
         NRF_SOCKET_H = args.nrf_socket_h
 
@@ -716,7 +875,8 @@ def main():
         bfails, bout = check_board(m, p, board)
         fails, out = fails + bfails, out + bout
     print("\n".join(out))
-    print(f"\n{len(out) - len(fails)} of {len(out)} checks pass")
+    n = sum(1 for line in out if not line.lstrip().startswith("--"))   # "--" lines are information
+    print(f"\n{n - len(fails)} of {n} checks pass")
     print("\n" + "\n".join(input_warnings()))
     if not args.no_show:
         if args.finish:

@@ -112,7 +112,12 @@ AB_TRAVEL = 1.5        # = the switch's travel (the slider moves 1:1)
 AB_KNOB_W, AB_KNOB_L = 8.0, 3.6   # knob in the slot: across the width, along the length
 AB_SW_BODY = (2.8, 6.7, 1.7)      # along X, across Y, height. C&K PCM12SMTR datasheet (I-44): 6.7 long, 1.4 tall;
                                    # the fitted switch's can stands about 1.7 above the board (John, 2026-11-26)
-AB_SW_ACT = (1.5, 1.3, 1.0)       # actuator: sticks out 1.5, 1.3 wide (datasheet); about 1.0 thick (John, 2026-11-26)
+AB_SW_ACT = (1.5, 1.3, 1.0)       # actuator: sticks out 1.5 (datasheet; top-down photo of board 1 about 1.6,
+                                   # KiCad model 1.43), 1.3 wide (datasheet); about 1.0 thick (John, 2026-11-26)
+# The switch's three signal leads leave the body on its front face (toward the IR end), opposite the
+# actuator, and run flat out to their pads (photos of board 1, 2026-12-11: "very low", like the CAD)
+AB_LEAD_L = 1.1                   # leads beyond the body's front face (top-down photo about 1.05; model 0.77)
+AB_LEAD_H = 0.4                   # leads plus solder above the board (model's leads 0.16 thick; + solder)
 # Slider drive (2026-11-14): a solid block with a notch for the actuator, not a two-prong fork.
 AB_BLOCK_T, AB_BLOCK_W = 2.4, 4.0  # along X (grows toward the back); across Y (4.6 until 2026-11-21: narrowed
                                    # to clear the switch's mounting tabs now that the foot is on the board)
@@ -122,7 +127,23 @@ AB_NOTCH_PLAY = 0.15               # notch clearance each side of the actuator
 # block reaches down and slides on the board's solder mask (crossing only the AB_SW trace), so
 # downward pressure on the knob goes into the board, never the switch. One part; nothing else holds
 # it. X offsets are from the switch centre, + toward the front.
-AB_PLATE_X0, AB_PLATE_X1 = -5.0, 1.5   # slider plate along X (covers the drive block, clears the arrow cap)
+# Saddle (proposed 2026-12-11, John's idea of a slider that wraps the switch; not decided): the slider
+# below the plate is one solid with a pocket over the switch body. Its back leg is the notched block;
+# its front leg stands clear of the body's smooth front face at rest and meets it if the slider tilts,
+# so the foot can't swing off the actuator (case-rev1 tilts about 4 deg, swinging the foot ~1 mm
+# against ~1 mm of overlap). Solid over the can, so the two short legs can't flex apart (a hanging
+# wall, tried first, flexed ~0.25 mm/N). The front leg stops above the signal leads. The block, knob,
+# slot and support pad are unchanged, so both shells stay as printed (case-rev1).
+AB_SADDLE = True                   # False = the case-rev1 slider, for comparison
+AB_SADDLE_T = 1.5                  # front leg along X (JLC: >= 1.5 for positioning features)
+AB_SADDLE_CLEAR = 0.15             # front leg's inner face to the body's front face, at rest (the back
+                                   # leg, the block, stays 0.2 behind the body: it sets the knob and pad)
+AB_SADDLE_ROOF = 0.3               # pocket roof above the can
+AB_LEAD_LIFT = 0.2                 # front leg's bottom above the leads and their solder
+# The front leg's edges stay square: a chamfer on its inner bottom edge (tried 2026-12-11) cut the band
+# that bears on the body from 0.7 to 0.4 mm, and the block's rounded foot already guides the saddle on
+AB_PLATE_X0 = -5.0                 # slider plate along X (covers the drive block, clears the arrow cap)
+AB_PLATE_X1 = (AB_SW_BODY[0] / 2 + AB_SADDLE_CLEAR + AB_SADDLE_T) if AB_SADDLE else 1.5   # + the saddle
 AB_PLATE_W, AB_PLATE_T = AB_KNOB_W + 4.0, 1.0   # plate across Y, and thickness
 AB_FACE_PLAY = 0.5                 # plate top below the face underside: the case stack-up's tolerance
 AB_FOOT_R = 0.4                    # rounding on the foot's bottom edges, to glide over mask and trace
@@ -465,6 +486,20 @@ _ab_block -= Pos(_ab_blk_x, _ab_pos_a, _ab_board - 0.1) * Box(
 # rounding is a lead-in that guides the notch onto the actuator when the case closes
 _ab_block = fillet(_ab_block.edges().group_by(Axis.Z)[0], radius=AB_FOOT_R)
 ab_slider = _ab_knob + _ab_plate + _ab_block
+# Saddle: a bridge over the can joins the block (back leg) to a front leg; the pocket under the bridge
+# takes the switch body. The front leg stops above the leads; its inner face is flat to its bottom.
+_ab_body_front = _ab_sw_x + AB_SW_BODY[0] / 2
+AB_SADDLE_X0 = _ab_body_front + AB_SADDLE_CLEAR                  # front leg's inner face
+AB_SADDLE_BOT = _ab_board + AB_LEAD_H + AB_LEAD_LIFT             # front leg's bottom
+AB_POCKET_TOP = _ab_board + AB_SW_BODY[2] + AB_SADDLE_ROOF       # bridge underside
+if AB_SADDLE:
+    _ab_front = Pos(AB_SADDLE_X0, _ab_pos_a, _ab_blk_top) * Box(
+        AB_SADDLE_T, AB_BLOCK_W, _ab_blk_top - AB_SADDLE_BOT, align=(Align.MIN, Align.CENTER, Align.MAX))
+    _ab_bridge_x0 = _ab_blk_x + AB_BLOCK_T / 2 - 0.01             # overlaps the block a hair: one solid
+    _ab_bridge = Pos(_ab_bridge_x0, _ab_pos_a, _ab_blk_top) * Box(
+        AB_SADDLE_X0 + 0.01 - _ab_bridge_x0, AB_BLOCK_W, _ab_blk_top - AB_POCKET_TOP,
+        align=(Align.MIN, Align.CENTER, Align.MAX))
+    ab_slider = ab_slider + _ab_bridge + _ab_front
 
 if __name__ == "__main__":
     show(bottom, top.moved(Location((0, 0, 20))), *caps.values(), ab_slider.moved(Location((0, 0, 20))),

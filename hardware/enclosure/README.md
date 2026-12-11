@@ -76,6 +76,7 @@ $py = "$env:USERPROFILE\.venvs\hd_enclosure\Scripts\python.exe"
 & $py hardware\enclosure\assembly.py --finish                 # black shells, grey keys, unfilled legends
 & $py hardware\enclosure\assembly.py --sweep CORNER_R 8 10 12 14   # rebuild + check per value
 & $py hardware\enclosure\assembly.py --board hardware\enclosure\out\hd_remote_board.step   # the real board
+& $py hardware\enclosure\assembly.py --tilt                   # + the A/B slider tilt scan, angle by angle (slow)
 ```
 
 With `--board`, the real board (a KiCad STEP export) replaces the placeholders it covers (PCB, key switches, IR LEDs, ESP32, A/B switch, SETUP switch, indicator, nRF24 socket, battery JST) and every part is clash-checked. Export it after any board change; `out/` isn't committed. From this folder:
