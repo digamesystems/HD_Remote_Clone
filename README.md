@@ -39,6 +39,7 @@ The protocols aren't documented, so the first phase was reverse engineering. Thi
 | Wire the breadboard / nRF24 modules | [docs/WIRING.md](docs/WIRING.md) |
 | Build the handheld | [docs/HARDWARE.md](docs/HARDWARE.md) (spec), [hardware/](hardware/README.md) (PCB), [hardware/enclosure/](hardware/enclosure/README.md) (case), [docs/BOM.md](docs/BOM.md), [docs/BRINGUP.md](docs/BRINGUP.md), [docs/COSTS.md](docs/COSTS.md) |
 | Check the raw evidence | [captures/](captures/) (serial logs, logic-analyzer files; remote IDs redacted) |
+| See what changed in each firmware version, and the evidence | [CHANGELOG.md](CHANGELOG.md) |
 | Test a change | [TESTING.md](TESTING.md) |
 | Look up a word used here | [Words used here](#words-used-here), below |
 
@@ -155,7 +156,7 @@ Copyright © 2026 John Price.
 |---|---|
 | Firmware and tools (`src/`, `lib/`, `include/`, `test/`, `hardware/tools/`) | GNU General Public License, version 2 or (at your option) any later version (`GPL-2.0-or-later`). See [LICENSE](LICENSE). |
 | Hardware design (`hardware/hd_remote/` KiCad files, `hardware/enclosure/` enclosure models) | CERN Open Hardware Licence v2, strongly reciprocal (`CERN-OHL-S-2.0`). See [hardware/LICENSE](hardware/LICENSE). |
-| Documentation, captures and images (`docs/`, `captures/`, the READMEs) | Creative Commons Attribution-ShareAlike 4.0 (`CC-BY-SA-4.0`). See [docs/LICENSE](docs/LICENSE). |
+| Documentation, captures and images (`docs/`, `captures/`, the READMEs, and the root-level docs `CHANGELOG.md` and `TESTING.md`) | Creative Commons Attribution-ShareAlike 4.0 (`CC-BY-SA-4.0`). See [docs/LICENSE](docs/LICENSE). |
 
 Source files carry an `SPDX-License-Identifier` line. Third-party libraries keep their own licenses: [RF24](https://github.com/nRF24/RF24) (GPL-2.0) and [IRremoteESP8266](https://github.com/crankyoldgit/IRremoteESP8266) (LGPL-2.1). RF protocol facts credited to [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) are cited, not copied.
 

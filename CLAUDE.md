@@ -18,7 +18,7 @@ This file holds rules and stable facts only. Status, results and plans live in t
   - Commit messages end with a **`Touches:`** line naming any of: PCB, schematic, power path, RF transmit, IR transmit, safety cap, docs-only. These are the diffs John reads closely.
 - **Checks that run without being asked:** GitHub Actions (`.github/workflows/checks.yml`) runs t1, both firmware builds, `check_fp_overrides.py` and the TL;DR check on every push; look at its result after "p" (`gh run list -L 1`). A pre-push hook (`scripts/hooks/pre-push`, enabled per clone with `git config core.hooksPath scripts/hooks`) refuses pushes containing a private remote ID, read from the untracked `.git/private-ids`. `check_pins.py` needs KiCad, so run it locally when the schematic or `include/pins.h` changes.
 - **Board revisions:** decided 2026-11-22 (John): run `docs/DESIGN_REVIEW.md` before ordering any board.
-- **Firmware version:** `kFwVersion` in `src/main.cpp` (printed at boot and in `help`), started at 0.9.0 on Nov 15. Bump the last digit with each improvement to the bring-up firmware.
+- **Firmware version:** `kFwVersion` in `src/main.cpp` (printed at boot and in `help`), started at 0.9.0 on Nov 15. Bump the last digit with each improvement to the bring-up firmware, and add a `CHANGELOG.md` entry naming what changed and its evidence (decided 2026-12-11, John).
 - Serial/upload must run **outside the Bash sandbox**; sandboxed reads of COM11 return nothing.
   - A monitor window holding COM11 blocks upload/t2. Close it before "d"/t2 without asking (John, 2026-11-19).
   - If upload can't connect, have the user hold BOOT and tap EN.
