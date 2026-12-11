@@ -45,6 +45,8 @@ The protocols aren't documented, so the first phase was reverse engineering. Thi
 
 Hardware-independent logic belongs in `lib/hdcore/` with a host unit test; hardware-touching code goes in `src/`. Read [TESTING.md](TESTING.md) first. `include/hw_config.h` records what hardware is present on each board (breadboard, or the handheld PCB with `-e handheld`). Docs say what is confirmed and what is hypothesis; please keep it that way.
 
+Some files are specific to the maintainer's setup. [CLAUDE.md](CLAUDE.md) holds the working rules for the AI coding assistant used on this project (its shorthand commands, safety rules and where each topic is documented); you don't need it to build or use anything here. The helper scripts in `scripts/` are PowerShell for Windows, and `COM11` in the commands below is the maintainer's breadboard port: use your own (`pio device list`), or leave `--upload-port` out and let PlatformIO find it.
+
 ## Quick start
 
 ```
@@ -64,14 +66,14 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | ESP32 board identified (DevKitC, WROOM-32D) | ✅ |
 | IR protocol decoded (channel A: UP `0101`, DOWN `0110`; channel B: `1001` / `1010`), see [IR_PROTOCOL.md](docs/IR_PROTOCOL.md) | ✅ |
 | IR transmit to a shade | ✅ works with our own RF wake, no original remote (2026-11-11); reliable at ~1 ft, range limited by IR aim/power. The shade sleeps after a few seconds, so the wake must keep coming through the press (2026-11-15) |
-| nRF24 module screening (marked `NRF24L01+`, possibly clones) | ⏳ first module passes; rest to test |
+| nRF24 module screening (marked `NRF24L01+`, possibly clones) | ⏳ three modules pass `test` (the breadboard's, and those in handheld boards 1 and 2, 2026-11-25 and 2026-12-09); the rest of the 10-pack untested |
 | RF settings on our remotes | ✅ published settings confirmed by sniffing (2026-11-11) |
 | RF wake frame for IR (`ID 01 00 80`) | ✅ sniffed from both remotes, see [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
 | RF transmit emulation | ✅ red-mode wake (`wake`, `send`) and group commands (`grp`): groups 1–4 and All, up and down (2026-11-11); group pairing under the clone's own ID (`pair`, 2026-11-12) |
 | Handheld PCB (KiCad, [hardware/](hardware/README.md)) | ✅ schematic and layout complete, DRC/ERC clean; 5 assembled boards ordered from JLCPCB 2026-11-17, received 2026-11-25. ⏳ Bring-up under way on two boards: board 1 passed the unpowered, USB power and flashing stages, and board 2 flashes too (2026-12-08). On both, the keys, A/B slider, radio and indicator work, and the board's own keys move shades by group and by point-and-press with the IR LEDs fitted (board 1: 2026-12-08; board 2: 2026-12-09). Battery not yet tested; IR LED current not yet measured; log in [docs/BRINGUP.md](docs/BRINGUP.md) |
 | Enclosure (3D-printed clamshell, [hardware/enclosure/](hardware/enclosure/README.md)) | ✅ modelled, fit checks pass against the board; test print arrived 2026-11-20 and its values are in the model; five cases ordered 2026-11-26 (`case-rev1`), printed 2026-12-02, arrived 2026-12-07; first fit: the A/B slider works but is fussy, improvements under consideration |
-| Firmware pin profile for the PCB (`pio run -e handheld`) | ⏳ runs on board 1 (2026-11-25): serial menu, keys, A/B slider, radio and battery reading work (the voltage reads about 4.5 % high), and the board's keys move shades in group mode and by point-and-press; the indicator works (2026-12-08) |
-| Final remote: button UX, indicator LED, deep sleep, enclosure | ⏳ key logic written and host-tested, and running on the breadboard through the laptop keys (fw 0.9.11–0.9.12) and on the PCB through its own keys (fw 0.9.14); LED patterns and deep sleep still to be written |
+| Firmware pin profile for the PCB (`pio run -e handheld`) | ⏳ runs on boards 1 and 2 (2026-11-25, 2026-12-08): serial menu, keys, A/B slider, radio and battery reading work (the voltage reads about 4.5 % high), and the board's keys move shades in group mode and by point-and-press; the indicator works (2026-12-08) |
+| Final remote: button UX, indicator LED, deep sleep, enclosure | ⏳ key logic written and host-tested, and running on the breadboard through the laptop keys (fw 0.9.11–0.9.12) and on the PCB through its own keys (since fw 0.9.14; current 0.9.15); LED patterns and deep sleep still to be written |
 
 ## Technical approach
 ### What the original remote does
@@ -134,6 +136,8 @@ Source files carry an `SPDX-License-Identifier` line. Third-party libraries keep
 ## Related projects
 
 Found through [spitcool's CREDITS.md](https://github.com/spitcool/hd-platinum-rf/blob/main/CREDITS.md), which records the wider lineage in detail. Links checked 2026-11-18.
+
+**Companion project:** [hd-shade-bridge](https://github.com/digamesystems/hd-shade-bridge), by the same author: an ESP32 that serves a phone page on the home network for setting each group's position, with presets and daily schedules. It sends exactly what this firmware sends, and it's an experiment toward the bridge in [FEATURE_IDEAS.md](docs/FEATURE_IDEAS.md#web-interface-and-an-always-on-bridge).
 
 **Have the Platinum App Bridge?** These control Platinum shades through the Bridge over your LAN (TCP port 522), with no radio hardware to build:
 
