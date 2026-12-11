@@ -279,6 +279,10 @@ The A/B slider work, step by step: what was tried, what was dropped and why, inc
 
 **The saddle as it stands** (branch `slider-saddle`, proposal): the back leg is the existing notched block, 0.20 mm behind the switch body, riding on the board. A bridge passes 0.30 mm over the can. The front leg is 1.5 mm thick, 0.15 mm in front of the body's smooth face, with its bottom 0.2 mm above the leads and square edges. The knob, slot and support pad don't move, so both shells stay as printed for `case-rev1`; only the slider would be reprinted.
 
+![The proposed saddle slider (orange) straddling SW509: knob through the slot, plate under the face, the notched back leg on the actuator side and the bridge over the can down to the front leg; top shell see-through, IR end at the lower right](../../docs/images/enclosure/ab_saddle_slider_model.png)
+
+*The saddle in the model (branch `slider-saddle`, commit `16f9c00`, OCP CAD Viewer, 2026-12-11).*
+
 **Evidence:** SW509 on board 1 (John, 2026-12-11): from above, actuator to the right and leads to the left ([`sw509_board1_top.jpg`](../../docs/images/enclosure/sw509_board1_top.jpg)), and two angled views ([IR end up](../../docs/images/enclosure/sw509_board1_angled_ir_end_up.jpg), [IR end down](../../docs/images/enclosure/sw509_board1_angled_ir_end_down.jpg)).
 
 ![SW509 on board 1, from above: the actuator sticks out to the right, the three flat signal leads to the left](../../docs/images/enclosure/sw509_board1_top.jpg)
