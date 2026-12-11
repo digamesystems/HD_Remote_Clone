@@ -1,6 +1,6 @@
 # Handheld board: design spec
 
-> **TL;DR** (summary checked 2026-12-10): the spec for the rev 1 handheld board. It has:
+> **TL;DR** (summary checked 2026-12-11): the spec for the rev 1 handheld board. It has:
 > - an ESP32-WROOM-32E
 > - one LiPo cell, charged over USB-C (MCP73831), with a power path and a 3.3 V LDO
 > - a CP2102N USB-serial bridge with auto-reset
@@ -11,7 +11,7 @@
 >
 > Build status is in the [README](../README.md#status) and [BRINGUP.md](BRINGUP.md).
 
-**Status (2026-12-10):** the schematic and layout are complete (DRC and ERC clean; see [hardware/README.md](../hardware/README.md)) and the parts list is in [BOM.md](BOM.md). Five assembled boards were ordered from JLCPCB on 2026-11-17 and arrived 2026-11-25. Bring-up is under way on two boards: flashing, keys, the A/B slider, the radio, IR point-and-press and the indicator work on both. The battery and the IR LED current are not yet tested, so items marked *verify* still need a breadboard test, a datasheet check or more of the bring-up ([BRINGUP.md](BRINGUP.md)).
+Build and bring-up status: [README](../README.md#status) and [BRINGUP.md](BRINGUP.md). The KiCad files are described in [hardware/README.md](../hardware/README.md) and the parts list is in [BOM.md](BOM.md). Items marked *verify* still need a breadboard test, a datasheet check or a bring-up result.
 
 The goal is a battery handheld that replaces the original Platinum remote. It sends point-and-press IR with our RF wake, and RF group commands, using the firmware developed on the DevKitC breadboard.
 
@@ -183,7 +183,7 @@ Apart from the parts the case model already covers (`hardware/enclosure/assembly
   - **Verify on the first board:** compare the shades' response range with the nRF on our board against a loose module on the breadboard, and run a long `sniff` from the other remote. A small loss is acceptable given the margin.
 - **The cell sits under the whole antenna area (noted 2026-11-14).** The battery's footprint (KiCad x 47.5–83.5) contains the antenna area (x 59.5–67.5), so the cell's foil-laminated pouch lies under the antenna like a metal plate. That affects the antenna far more than the tracks above, so routing the crossing lines on the bottom layer rather than the top hardly matters; it isn't required.
   - **Spacing (from the case model):** antenna about 8.4 mm above the board (4.57 mm SLW socket + 3.0 mm header spacer + 0.8 mm module board; recomputed 2026-11-16 from measurements), 1.6 mm board, then ~2.5 mm air to the cell (2 mm if swollen): the foil is roughly **12.5 mm below the antenna**, about λ/10 at 2.4 GHz. Close enough to detune it and cost some range, not enough to short it out.
-  - **Precedent:** the original remote has its cells directly under its radio section and antenna (FCC internal photos, see [Reference: the original Platinum remote's layout](#reference-the-original-platinum-remotes-layout-recorded-2026-11-13)), steel-cased and probably only a few mm away, and it works at household range through a wrapped hand.
+  - **Precedent:** the original remote has its cells directly under its radio section and antenna (FCC internal photos, see [Reference: the original Platinum remote's layout](#the-original-platinum-remotes-layout-recorded-2026-11-13)), steel-cased and probably only a few mm away, and it works at household range through a wrapped hand.
   - **Accepted for prototype 1. Test on the first board:** compare the shades' response range (a) on USB power with no cell and (b) with the cell fitted, same position and press pattern. The difference is the cell's effect.
   - **If the loss matters:** move the cell back in the case (check `remote_box.py` for room first), use a narrower or shorter cell that stops short of the antenna end, or accept it given the margin.
 - 10 µF + 100 nF at the socket's VCC pin.
@@ -261,7 +261,39 @@ Needed: 6 × 6 mm, 4 straight through-hole legs at **6.5 × 4.5 mm** (KiCad `SW_
 - Buttons laid out like the original: arrows large and central, group keys in a row, ALL separate, SETUP on the back.
 - Size, shape, mounting holes and keep-outs come from the enclosure: import `docs/images/enclosure/enclosure_pcb_outline.dxf` onto Edge.Cuts and follow the PCB constraints in `hardware/enclosure/README.md`.
 
-## Schematic: Power and USB sheet (draft, 2026-11-12)
+## Test points (2026-11-12)
+
+Chosen for bring-up and for the checks still open in this spec. SMD pads (1.5 mm) on the back unless noted.
+
+| Ref | Net | Sheet | Use |
+|---|---|---|---|
+| JP101 | VBAT_BATT – VBAT_JP | Power and USB | **Battery current link** between the battery connector and everything else (it sits before the reverse-polarity FET Q103). A **0 Ω 0805** (C17477; was a bridged solder jumper until 2026-11-15, changed because sleep-current tuning will mean several measurements and a solder jumper degrades each time it's cut and re-bridged). Lift it and put a µA meter across the pads to measure total battery current: the sleep budget (~11–16 µA) and the CP2102N back-powering check with USB unplugged. Refit it afterwards |
+| TP101 | PROG | Power and USB | charge current: V(PROG) = 1 V at the full ~250 mA |
+| TP301, TP302 | IR_E1, IR_E2 | IR | top of each emitter resistor: scope to GND, I_LED = V / R_E, at VBAT 3.3 and 4.2 V |
+| TP303 | IR_BASE | IR | the clamp voltage (~1.3 V) and the drive waveform |
+| TP601–TP603 | VBAT, +3V3, VBUS | Test and debug | rail checks; LDO dropout under IR load |
+| TP102 | VSYS | Power and USB | power-path output: should read ~VBUS − 0.5 V with USB, ~VBAT without (added 2026-11-13) |
+| TP604–TP606 | GND | Test and debug | THT loops (Keystone 5000) for scope ground clips: one near the IR stage, one near the radio |
+| TP607 | IR_TX | Test and debug | carrier and duty cycle on the analyzer |
+| TP608 | VBAT_SENSE | Test and debug | calibrate the battery ADC against a meter |
+| TP609 | GPIO 13 (`NRF_IRQ_OPT`) | Test and debug | **debug strobe**: the firmware toggles it at RF / IR step boundaries, so the analyzer can time the wake against the IR. Shared with the optional nRF24 IRQ link (R401, DNP): fit one or the other |
+| ~~J601~~ | (removed 2026-11-13) | Test and debug | Was a DNP 1×6 header (GND, 3V3, U0TXD, U0RXD, EN, IO0) for an external USB-serial adapter in case the onboard CP2102N failed. Removed to simplify routing: its EN line crossed the board, and it only worked with the case open. Replaced on 2026-11-14 by the four pads below |
+| TP610, TP611 | U0TXD, U0RXD | Test and debug | **UART fallback** (replaces J601): ESP32 TX0 → adapter RX, RX0 ← adapter TX, for flashing and monitoring with an external 3.3 V USB-serial adapter if the CP2102N fails. Unplug USB-C first; power from the adapter's 3V3 (to TP602) or from the battery, not both |
+| TP612, TP613 | EN, IO0 | Test and debug | reset and boot strap for the same fallback: hold IO0 low, pulse EN low to enter the bootloader (or let the adapter's DTR/RTS drive them). GND from TP604–606 |
+
+The nRF24's SPI lines need no test points: the socket's through-hole pins on the back take analyzer clips.
+
+## Open questions
+
+1. **Cell:** flexible on size and connector. Pick to suit the enclosure; check the polarity of the purchased cell.
+
+Resolved 2026-11-13: the enclosure (custom printed clamshell, see Decisions). Resolved 2026-11-11: two TSAL6200 positions; optional IR receiver footprint; separate charge LED; keep USB debugging on early revisions.
+
+## Schematic notes, sheet by sheet
+
+Notes made while drawing each sheet (2026-11-12) and kept up to date since; the KiCad files are the source of truth.
+
+### Power and USB sheet
 
 [`hardware/hd_remote/power_usb.kicad_sch`](../hardware/hd_remote/power_usb.kicad_sch) implements the Power and USB sections above. ERC: no errors; the only warnings are the labels to the ESP32 (`EN`, `IO0`, `U0TXD`, `U0RXD`), which connect when the MCU sheet exists. Values chosen there that the sections above don't state:
 
@@ -288,7 +320,52 @@ Needed: 6 × 6 mm, 4 straight through-hole legs at **6.5 × 4.5 mm** (KiCad `SW_
 - **U103:** MCP73831T-2ACI/OT (C424093), the 4.20 V `-2` variant.
 - **No LCSC number (hand-soldered THT, or not a part):** the 8 key switches (Same Sky TS02, DigiKey), IR LEDs, indicator, nRF24 socket (Samtec SLW-104-01-G-D, DigiKey), ground loops TP604–606, test pads.
 
-## Reference design review (2026-11-14)
+### MCU sheet
+
+[`hardware/hd_remote/mcu.kicad_sch`](../hardware/hd_remote/mcu.kicad_sch): the ESP32-WROOM-32E with every GPIO in the pin map on a named global label (`BTN_UP`, `IR_TX`, `NRF_CSN`, ...), which the IR, nRF24 and buttons sheets will use. Also:
+
+| Item | Value | Note |
+|---|---|---|
+| 3V3 decoupling | **22 µF** (0805, C45783) + 100 nF at the module | was 10 µF; raised 2026-11-14 to match the module datasheet's reference circuit and the DevKitC (see [Reference design review](#reference-design-review-2026-11-14)) |
+| EN | 10 kΩ pull-up, 1 µF to GND, RESET button | DevKitC values |
+| BOOT | button from IO0 to GND | IO0 has an internal pull-up |
+| Buttons | C&K KMR2 footprint (small SMD tactile) | for RESET and BOOT; the user keys are on the buttons sheet |
+| GPIO 2, 12, 15 | not connected | strapping pins; 12 must be low at boot |
+| GPIO 13 | label `NRF_IRQ_OPT` | for the optional nRF24 IRQ link |
+
+Part references are numbered by sheet: 1xx Power and USB, 2xx MCU, 3xx IR.
+
+### IR sheet
+
+[`hardware/hd_remote/ir.kicad_sch`](../hardware/hd_remote/ir.kicad_sch) implements [IR transmitter](#ir-transmitter) above. (The optional receiver was removed on 2026-11-13.)
+
+| Item | Value | Note |
+|---|---|---|
+| IR LEDs | 2× TSAL6200, 5 mm, footprint bent 90° (`LED_D5.0mm_Horizontal_O1.27mm_Z3.0mm`) | lying flat, pointing out of the board edge; either position can take a wider-angle LED |
+| Current sinks | BC817-40 (SOT-23), R_E 3.3 Ω 0805 | ~0.1 W peak in R_E, hence 0805; value set from the breadboard (was 4.3 Ω, see [IR transmitter](#ir-transmitter)) |
+| Clamp | 2× 1N4148W (SOD-123), base resistor 470 Ω, 100 kΩ pull-down | |
+| Bulk on VSYS | 100 µF 1206 ceramic + 100 nF | a 100 µF ceramic keeps well under half its capacity at 4 V; check the derating, or use a tantalum or polymer cap |
+| ~~Receiver (DNP)~~ | removed 2026-11-13 | was a TSOP382xx footprint (U301) with a 100 Ω + 100 nF supply filter (R305, C303); GPIO 14 is now spare |
+
+### nRF24 and Buttons/LEDs sheets
+
+[`nrf24.kicad_sch`](../hardware/hd_remote/nrf24.kicad_sch) (4xx) and [`ui.kicad_sch`](../hardware/hd_remote/ui.kicad_sch) (5xx) complete the schematic. **ERC on the whole design: 0 errors, 0 warnings**, and every GPIO net in the netlist matches the pin map above.
+
+| Item | Value | Note |
+|---|---|---|
+| nRF24 socket | 2×4 female, 2.54 mm, vertical; pins numbered as on the module (odd row GND, CE, SCK, MISO; even row VCC, CSN, MOSI, IRQ) | **Decided 2026-11-16 (John): Samtec SLW-104-01-G-D** low-profile socket (2×4, 4.57 mm insulator, 20 µin gold; DigiKey 612-SLW-104-01-G-D-ND), with the header pins of each module used in a handheld **trimmed to ~2.6 mm** below the plastic spacer (they're 5.3–5.4 mm; the SLW takes 2.16–2.92 mm). Rejected: a standard 8.5 mm socket with a raised area on the top shell (looks awkward), and soldering the module directly (antenna ~8 mm above the cell; RF margin unknown). Measured module (2026-11-16, John): board 0.8 mm, header spacer 3.0 mm, crystal can 3.5 mm above the board, so a standard socket puts the crystal 1.9 mm into the key face; the SLW leaves 2.0 mm. Footprint `PinHeader_2x04` (pad 2 right of pad 1, see BRINGUP.md). **Open:** drop retention. 2.6 mm of pin grips less than a standard socket; the key face 2.0 mm above stops the module escaping but not lifting off its contacts. Options: a printed hold-down rib under the face (next case revision) or tape/foam on the module (John, 2026-11-16) |
+| nRF24 supply | 3V3 → FB401 (0603: 0 Ω fitted; ferrite-bead option) → `NRF_VCC` with 10 µF (0805) + 100 nF at the socket, and a DNP 100 µF (1206) for a PA/LNA module | see [nRF24 supply filtering](#nrf24-supply-filtering) |
+| nRF24 IRQ | to GPIO 13 through a 0 Ω, DNP | firmware doesn't use IRQ |
+| nRF24 pulls | R402 100 kΩ CSN to `NRF_VCC`, R403 100 kΩ CE to GND | added 2026-11-12, see [nRF24 socket](#nrf24-socket) |
+| Keys | Same Sky TS02-66-130-BK-160-SCR-D (13 mm, 160 gf) for the 7 keys; TS02-66-50-BK-160-SCR-D (5 mm) for SETUP, on the board's underside | footprints `SW_PUSH_6mm_H13mm` / `_H5mm` (6.5 × 4.5 mm legs); see [Key switch sourcing](#key-switch-sourcing-checked-2026-11-13). Part numbers in each symbol's MPN field (2026-11-13) |
+| Mounting holes | H601–H604, M2 (2.2 mm, unplated) on the Test and debug sheet | at (±61, ±15.5) mm from the board centre, ~5.5 mm head keep-outs; for M2 self-tappers into the case standoffs (2026-11-13) |
+| Key pull-downs | 100 kΩ each, plus 100 nF debounce caps C501–C508 (fitted by JLC since 2026-11-15; were DNP) | ~10 ms release filter; the firmware still debounces |
+| A/B switch | SPDT slide (PCM12 footprint): common to GPIO 14 via R202 (moved from 21 on 2026-11-14), throws to GND (A) and 3V3 (B) | confirmed on board 1 (2026-11-25): A is the knob toward the BOOT edge, left with the remote pointing away, as on the original |
+| Indicator | 3-lead red/green common cathode, 5 mm; red 330 Ω, green 270 Ω | pin 1 (the square pad) is the red anode, per the datasheet; board 1 was fitted reversed, board 2 correctly (2026-12-08/09) |
+
+## Reference
+
+### Reference design review (2026-11-14)
 
 The ESP32 core, USB-serial and auto-reset were compared line by line against Espressif's [ESP32-WROOM-32E datasheet v2.1](https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf) (section 9, Peripheral Schematics), the [ESP32-DevKitC V4 schematic](https://dl.espressif.com/dl/schematics/esp32_devkitc_v4-sch.pdf) and Espressif's [ESP32 schematic checklist](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html). The power path was checked against Microchip AN1149 separately (see [Power](#power)).
 
@@ -308,72 +385,7 @@ The ESP32 core, USB-serial and auto-reset were compared line by line against Esp
 | GPIO 36/39 glitch | ~80 ns pulses while RTC/ADC is powered (checklist) | one key on GPIO 36 | ✓ noted; debounce in software |
 | RESET/BOOT switches (KMR221NGLFS) | C&K KMR2 "NG" recommended layout: 0.9 × 1.0 mm pads at ±2.05 / ±0.8 mm | KiCad `SW_Push_1P1T_NO_CK_KMR2` | ✓ exact match |
 
-## Schematic: MCU sheet (draft, 2026-11-12)
-
-[`hardware/hd_remote/mcu.kicad_sch`](../hardware/hd_remote/mcu.kicad_sch): the ESP32-WROOM-32E with every GPIO in the pin map on a named global label (`BTN_UP`, `IR_TX`, `NRF_CSN`, ...), which the IR, nRF24 and buttons sheets will use. Also:
-
-| Item | Value | Note |
-|---|---|---|
-| 3V3 decoupling | **22 µF** (0805, C45783) + 100 nF at the module | was 10 µF; raised 2026-11-14 to match the module datasheet's reference circuit and the DevKitC (see [Reference design review](#reference-design-review-2026-11-14)) |
-| EN | 10 kΩ pull-up, 1 µF to GND, RESET button | DevKitC values |
-| BOOT | button from IO0 to GND | IO0 has an internal pull-up |
-| Buttons | C&K KMR2 footprint (small SMD tactile) | for RESET and BOOT; the user keys are on the buttons sheet |
-| GPIO 2, 12, 15 | not connected | strapping pins; 12 must be low at boot |
-| GPIO 13 | label `NRF_IRQ_OPT` | for the optional nRF24 IRQ link |
-
-Part references are numbered by sheet: 1xx Power and USB, 2xx MCU, 3xx IR.
-
-## Schematic: IR sheet (draft, 2026-11-12)
-
-[`hardware/hd_remote/ir.kicad_sch`](../hardware/hd_remote/ir.kicad_sch) implements [IR transmitter](#ir-transmitter) above. (The optional receiver was removed on 2026-11-13.)
-
-| Item | Value | Note |
-|---|---|---|
-| IR LEDs | 2× TSAL6200, 5 mm, footprint bent 90° (`LED_D5.0mm_Horizontal_O1.27mm_Z3.0mm`) | lying flat, pointing out of the board edge; either position can take a wider-angle LED |
-| Current sinks | BC817-40 (SOT-23), R_E 3.3 Ω 0805 | ~0.1 W peak in R_E, hence 0805; value set from the breadboard (was 4.3 Ω, see [IR transmitter](#ir-transmitter)) |
-| Clamp | 2× 1N4148W (SOD-123), base resistor 470 Ω, 100 kΩ pull-down | |
-| Bulk on VSYS | 100 µF 1206 ceramic + 100 nF | a 100 µF ceramic keeps well under half its capacity at 4 V; check the derating, or use a tantalum or polymer cap |
-| ~~Receiver (DNP)~~ | removed 2026-11-13 | was a TSOP382xx footprint (U301) with a 100 Ω + 100 nF supply filter (R305, C303); GPIO 14 is now spare |
-
-## Schematic: nRF24 and Buttons/LEDs sheets (draft, 2026-11-12)
-
-[`nrf24.kicad_sch`](../hardware/hd_remote/nrf24.kicad_sch) (4xx) and [`ui.kicad_sch`](../hardware/hd_remote/ui.kicad_sch) (5xx) complete the schematic. **ERC on the whole design: 0 errors, 0 warnings**, and every GPIO net in the netlist matches the pin map above.
-
-| Item | Value | Note |
-|---|---|---|
-| nRF24 socket | 2×4 female, 2.54 mm, vertical; pins numbered as on the module (odd row GND, CE, SCK, MISO; even row VCC, CSN, MOSI, IRQ) | **Decided 2026-11-16 (John): Samtec SLW-104-01-G-D** low-profile socket (2×4, 4.57 mm insulator, 20 µin gold; DigiKey 612-SLW-104-01-G-D-ND), with the header pins of each module used in a handheld **trimmed to ~2.6 mm** below the plastic spacer (they're 5.3–5.4 mm; the SLW takes 2.16–2.92 mm). Rejected: a standard 8.5 mm socket with a raised area on the top shell (looks awkward), and soldering the module directly (antenna ~8 mm above the cell; RF margin unknown). Measured module (2026-11-16, John): board 0.8 mm, header spacer 3.0 mm, crystal can 3.5 mm above the board, so a standard socket puts the crystal 1.9 mm into the key face; the SLW leaves 2.0 mm. Footprint `PinHeader_2x04` (pad 2 right of pad 1, see BRINGUP.md). **Open:** drop retention. 2.6 mm of pin grips less than a standard socket; the key face 2.0 mm above stops the module escaping but not lifting off its contacts. Options: a printed hold-down rib under the face (next case revision) or tape/foam on the module (John, 2026-11-16) |
-| nRF24 supply | 3V3 → FB401 (0603: 0 Ω fitted; ferrite-bead option) → `NRF_VCC` with 10 µF (0805) + 100 nF at the socket, and a DNP 100 µF (1206) for a PA/LNA module | see [nRF24 supply filtering](#nrf24-supply-filtering) |
-| nRF24 IRQ | to GPIO 13 through a 0 Ω, DNP | firmware doesn't use IRQ |
-| nRF24 pulls | R402 100 kΩ CSN to `NRF_VCC`, R403 100 kΩ CE to GND | added 2026-11-12, see [nRF24 socket](#nrf24-socket) |
-| Keys | Same Sky TS02-66-130-BK-160-SCR-D (13 mm, 160 gf) for the 7 keys; TS02-66-50-BK-160-SCR-D (5 mm) for SETUP, on the board's underside | footprints `SW_PUSH_6mm_H13mm` / `_H5mm` (6.5 × 4.5 mm legs); see [Key switch sourcing](#key-switch-sourcing-checked-2026-11-13). Part numbers in each symbol's MPN field (2026-11-13) |
-| Mounting holes | H601–H604, M2 (2.2 mm, unplated) on the Test and debug sheet | at (±61, ±15.5) mm from the board centre, ~5.5 mm head keep-outs; for M2 self-tappers into the case standoffs (2026-11-13) |
-| Key pull-downs | 100 kΩ each, plus 100 nF debounce caps C501–C508 (fitted by JLC since 2026-11-15; were DNP) | ~10 ms release filter; the firmware still debounces |
-| A/B switch | SPDT slide (PCM12 footprint): common to GPIO 14 via R202 (moved from 21 on 2026-11-14), throws to GND (A) and 3V3 (B) | confirmed on board 1 (2026-11-25): A is the knob toward the BOOT edge, left with the remote pointing away, as on the original |
-| Indicator | 3-lead red/green common cathode, 5 mm; red 330 Ω, green 270 Ω | pin 1 (the square pad) is the red anode, per the datasheet; board 1 was fitted reversed, board 2 correctly (2026-12-08/09) |
-
-## Test points (2026-11-12)
-
-Chosen for bring-up and for the checks still open in this spec. SMD pads (1.5 mm) on the back unless noted.
-
-| Ref | Net | Sheet | Use |
-|---|---|---|---|
-| JP101 | VBAT_BATT – VBAT_JP | Power and USB | **Battery current link** between the battery connector and everything else (it sits before the reverse-polarity FET Q103). A **0 Ω 0805** (C17477; was a bridged solder jumper until 2026-11-15, changed because sleep-current tuning will mean several measurements and a solder jumper degrades each time it's cut and re-bridged). Lift it and put a µA meter across the pads to measure total battery current: the sleep budget (~11–16 µA) and the CP2102N back-powering check with USB unplugged. Refit it afterwards |
-| TP101 | PROG | Power and USB | charge current: V(PROG) = 1 V at the full ~250 mA |
-| TP301, TP302 | IR_E1, IR_E2 | IR | top of each emitter resistor: scope to GND, I_LED = V / R_E, at VBAT 3.3 and 4.2 V |
-| TP303 | IR_BASE | IR | the clamp voltage (~1.3 V) and the drive waveform |
-| TP601–TP603 | VBAT, +3V3, VBUS | Test and debug | rail checks; LDO dropout under IR load |
-| TP102 | VSYS | Power and USB | power-path output: should read ~VBUS − 0.5 V with USB, ~VBAT without (added 2026-11-13) |
-| TP604–TP606 | GND | Test and debug | THT loops (Keystone 5000) for scope ground clips: one near the IR stage, one near the radio |
-| TP607 | IR_TX | Test and debug | carrier and duty cycle on the analyzer |
-| TP608 | VBAT_SENSE | Test and debug | calibrate the battery ADC against a meter |
-| TP609 | GPIO 13 (`NRF_IRQ_OPT`) | Test and debug | **debug strobe**: the firmware toggles it at RF / IR step boundaries, so the analyzer can time the wake against the IR. Shared with the optional nRF24 IRQ link (R401, DNP): fit one or the other |
-| ~~J601~~ | (removed 2026-11-13) | Test and debug | Was a DNP 1×6 header (GND, 3V3, U0TXD, U0RXD, EN, IO0) for an external USB-serial adapter in case the onboard CP2102N failed. Removed to simplify routing: its EN line crossed the board, and it only worked with the case open. Replaced on 2026-11-14 by the four pads below |
-| TP610, TP611 | U0TXD, U0RXD | Test and debug | **UART fallback** (replaces J601): ESP32 TX0 → adapter RX, RX0 ← adapter TX, for flashing and monitoring with an external 3.3 V USB-serial adapter if the CP2102N fails. Unplug USB-C first; power from the adapter's 3V3 (to TP602) or from the battery, not both |
-| TP612, TP613 | EN, IO0 | Test and debug | reset and boot strap for the same fallback: hold IO0 low, pulse EN low to enter the bootloader (or let the adapter's DTR/RTS drive them). GND from TP604–606 |
-
-The nRF24's SPI lines need no test points: the socket's through-hole pins on the back take analyzer clips.
-
-## Reference: the original Platinum remote's layout (recorded 2026-11-13)
+### The original Platinum remote's layout (recorded 2026-11-13)
 
 From the front/back figure in Hunter Douglas's Platinum remote guide (described here, not reproduced; the guide's images stay out of the repo).
 
@@ -442,9 +454,3 @@ This design uses 22 of the WROOM-32E's 26 usable GPIOs (free: 13, plus strapping
 - folding the A/B switch into the ladder (the IR receiver footprint is already gone).
 
 That's 11 pins: nRF24 5, IR 1, bicolor LED 2, ladder 1, battery sense 1, A/B 1. The XIAO's own USB-C and LiPo charger would replace the CP2102N, the MCP73831 and probably the LDO. The costs are no spare pins, single-press-only buttons and an ESP32-S3 firmware port. Agreed 2026-11-11 (John): WROOM first, XIAO as a possible later revision.
-
-## Open questions
-
-1. **Cell:** flexible on size and connector. Pick to suit the enclosure; check the polarity of the purchased cell.
-
-Resolved 2026-11-13: the enclosure (custom printed clamshell, see Decisions). Resolved 2026-11-11: two TSAL6200 positions; optional IR receiver footprint; separate charge LED; keep USB debugging on early revisions.
