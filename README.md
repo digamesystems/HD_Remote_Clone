@@ -30,18 +30,29 @@ The protocols aren't documented, so the first phase was reverse engineering. Thi
 
 | Want to… | Go to |
 |---|---|
-| **Build one and control your shades** | **[docs/BUILD.md](docs/BUILD.md)** |
+| **Use it** | |
+| **Build one and control your shades** | **[docs/BUILD.md](docs/BUILD.md)** (the breadboard version) |
+| Wire the breadboard / nRF24 modules | [docs/WIRING.md](docs/WIRING.md) |
+| Run the firmware, see the serial commands and pin map | [docs/FIRMWARE.md](docs/FIRMWARE.md) |
+| Look up a word used here | [Words used here](#words-used-here), below |
+| **Understand the protocols** | |
 | Understand the IR codes | [docs/IR_PROTOCOL.md](docs/IR_PROTOCOL.md) |
 | Understand the 2.4 GHz RF frames and pairing | [docs/RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
 | See what is still unknown | [docs/RESEARCH.md](docs/RESEARCH.md) |
-| See ideas beyond the stock remote | [docs/FEATURE_IDEAS.md](docs/FEATURE_IDEAS.md) |
-| Run the firmware, see the serial commands and pin map | [docs/FIRMWARE.md](docs/FIRMWARE.md) |
-| Wire the breadboard / nRF24 modules | [docs/WIRING.md](docs/WIRING.md) |
-| Build the handheld | [docs/HARDWARE.md](docs/HARDWARE.md) (spec), [hardware/](hardware/README.md) (PCB), [hardware/enclosure/](hardware/enclosure/README.md) (case), [docs/BOM.md](docs/BOM.md), [docs/BRINGUP.md](docs/BRINGUP.md), [docs/COSTS.md](docs/COSTS.md) |
-| Check the raw evidence | [captures/](captures/) (serial logs, logic-analyzer files; remote IDs redacted) |
+| Check the raw evidence | [captures/](captures/README.md) (serial logs, logic-analyzer files; remote IDs redacted) |
+| Reuse the protocol code in other firmware | [lib/hdcore/](lib/hdcore/README.md) |
+| **Build the handheld** (in bring-up: no build guide yet; these are the design files and records) | |
+| The board's spec and pin map | [docs/HARDWARE.md](docs/HARDWARE.md) |
+| The PCB (KiCad) and fab files | [hardware/](hardware/README.md) |
+| The 3D-printed case | [hardware/enclosure/](hardware/enclosure/README.md) |
+| Parts to buy | [docs/BOM.md](docs/BOM.md) |
+| Bringing up a new board, stage by stage | [docs/BRINGUP.md](docs/BRINGUP.md) |
+| **Project records** | |
 | See what changed in each firmware version, and the evidence | [CHANGELOG.md](CHANGELOG.md) |
 | Test a change | [TESTING.md](TESTING.md) |
-| Look up a word used here | [Words used here](#words-used-here), below |
+| See ideas beyond the stock remote | [docs/FEATURE_IDEAS.md](docs/FEATURE_IDEAS.md) |
+| What the prototypes cost | [docs/COSTS.md](docs/COSTS.md) |
+| The checklist run before ordering a board | [docs/DESIGN_REVIEW.md](docs/DESIGN_REVIEW.md) |
 
 ## Contributing
 
