@@ -1,6 +1,6 @@
 # HD Platinum RF protocol (2.4 GHz, nRF24)
 
-> **TL;DR** (summary checked 2026-12-02): the remote's radio is an nRF24 at 2 Mbps on channels 33/52/71 in rotation, with address `E7E7E7`, CRC-16 and auto-ack off. Its payload is a static 5 bytes, `ID0 ID1 MODE GROUP ACTION`, with no rolling code. The air settings are from spitcool's research, and our sniffs confirmed them on ch 33. A red-mode arrow sends the **wake** `ID 01 00 80` while held; the shade needs it alongside the IR and accepts it from any ID. **Group commands** (`ID 20 <group> A1/A2`, then a `21/22` release tail; `A3/A4` and `23/24` with the remote's A/B slider on B) work only from an ID paired to the shade. A clone can **pair its own ID** by sending `ID 30|31 <group> 80` together with the OPEN/CLOSE IR. **Absolute position** (spitcool's bridge frames `ID 50|32 <mask> <pos>`) also works from a handheld-paired ID: the mask is the group byte (bits combine), and the position runs 0–255 between the limits, so resending is harmless.
+> **TL;DR** (summary checked 2026-12-11): the remote's radio is an nRF24 at 2 Mbps on channels 33/52/71 in rotation, with address `E7E7E7`, CRC-16 and auto-ack off. Its payload is a static 5 bytes, `ID0 ID1 MODE GROUP ACTION`, with no rolling code. The air settings are from spitcool's research, and our sniffs confirmed them on ch 33. A red-mode arrow sends the **wake** `ID 01 00 80` while held; the shade needs it alongside the IR and accepts it from any ID. **Group commands** (`ID 20 <group> A1/A2`, then a `21/22` release tail; `A3/A4` and `23/24` with the remote's A/B slider on B) work only from an ID paired to the shade. A clone can **pair its own ID** by sending `ID 30|31 <group> 80` together with the OPEN/CLOSE IR. **Absolute position** (spitcool's bridge frames `ID 50|32 <mask> <pos>`) also works from a handheld-paired ID: the mask is the group byte (bits combine), and the position runs 0–255 between the limits, so resending is harmless.
 
 What the Platinum handheld remote sends over RF, from our sniffs of two remotes on 2026-11-11. For the IR side, and the shade tests that showed the shade needs RF alongside IR, see [IR_PROTOCOL.md](IR_PROTOCOL.md).
 
@@ -36,6 +36,8 @@ The air settings come from prior work by [spitcool/hd-platinum-rf](https://githu
 | Payload | 5 bytes, static length |
 | Auto-ack | off. No packet-control field: ShockBurst-compatible frames, 88 bits on air (spitcool). On an nRF24L01+ that means EN_AA = 0 and ARC = 0 |
 | Packet pacing | one packet per ~185 µs channel slot. On a single channel we see one every 556 µs or more |
+
+Sources: spitcool's `docs/rf-protocol.md` (citing FCC filings, a register dump and SDR captures) and the [Arduino forum](https://forum.arduino.cc/t/nrf24l01-hack-on-hunter-douglas-shades/676940). One forum thread quotes channel 7 at 1 Mbps instead; spitcool's notes link those settings to the later PowerView Pebble remote, and our sniffs found the handheld on the settings above.
 
 Our receiver was a clone module marked `NRF24L01+` (see [WIRING.md](WIRING.md)), set up with RF24 as: auto-ack off, dynamic payloads off, CRC-16, 5-byte payload, 3-byte address. It decoded the remote's frames without trouble.
 

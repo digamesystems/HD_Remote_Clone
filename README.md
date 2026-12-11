@@ -16,7 +16,7 @@ A DIY replacement for the handheld remote used with Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas", "Platinum" and "PowerView" are their trademarks and are used here only to say what this works with.
 
-**TL;DR** (summary checked 2026-12-11)
+**TL;DR** (summary checked 2026-12-11 13:14)
 
 - **What it is:** a DIY replacement for the handheld remote of Hunter Douglas **Platinum Technology** shades (the 2013-era system, before PowerView), built on an ESP32 with an IR LED and an nRF24 2.4 GHz radio.
 - **What it does:** everything the original remote does. It moves one shade by point-and-press (IR, with the RF wake a sleeping shade needs), moves groups by radio, and pairs with shades under its own remote ID, so no original remote is needed. It can also send absolute positions, which the original handheld can't.
@@ -33,7 +33,7 @@ Replace a degraded original remote with a homemade one that can:
 - **Group control (RF, 2.4 GHz):** pressing a group key (1–4 or ALL) opens a short window in which the arrows control that group over RF (green LED), as on the original.
 - Run on batteries, sleeping deeply between presses and waking on a button press.
 
-The protocols aren't documented, so the first phase was reverse engineering. This repo's firmware is the toolkit for that: it captures, dumps and replays IR, tests, scans and sniffs nRF24, and now drives shades on its own (IR with the RF wake, group commands, and pairing under its own ID). The current phase is the handheld: a custom PCB (rev 1, five boards built; two brought up so far) and its firmware. On those boards the keys already move shades by radio and by point-and-press. Still to come: battery power and deep sleep, indicator patterns, and a final case fit.
+The protocols aren't documented, so the first phase was reverse engineering. This repo's firmware is the toolkit for that: it captures, dumps and replays IR, tests, scans and sniffs nRF24, and drives shades on its own. The current phase is the handheld: a custom PCB and its firmware.
 
 ## Where things are
 
@@ -82,20 +82,15 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 
 ## Status
 
-| Stage | State |
+| Part | State |
 |---|---|
-| PlatformIO project, serial-menu firmware | ✅ builds |
-| ESP32 board identified (DevKitC, WROOM-32D) | ✅ |
-| IR protocol decoded (channel A: UP `0101`, DOWN `0110`; channel B: `1001` / `1010`), see [IR_PROTOCOL.md](docs/IR_PROTOCOL.md) | ✅ |
-| IR transmit to a shade | ✅ works with our own RF wake, no original remote (2026-11-11); reliable at ~1 ft, range limited by IR aim/power. The shade sleeps after a few seconds, so the wake must keep coming through the press (2026-11-15) |
-| nRF24 module screening (marked `NRF24L01+`, possibly clones) | ⏳ three modules pass `test` (the breadboard's, and those in handheld boards 1 and 2, 2026-11-25 and 2026-12-09); the rest of the 10-pack untested |
-| RF settings on our remotes | ✅ published settings confirmed by sniffing (2026-11-11) |
-| RF wake frame for IR (`ID 01 00 80`) | ✅ sniffed from both remotes, see [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
-| RF transmit emulation | ✅ red-mode wake (`wake`, `send`) and group commands (`grp`): groups 1–4 and All, up and down (2026-11-11); group pairing under the clone's own ID (`pair`, 2026-11-12) |
-| Handheld PCB (KiCad, [hardware/](hardware/README.md)) | ✅ schematic and layout complete, DRC/ERC clean; 5 assembled boards ordered from JLCPCB 2026-11-17, received 2026-11-25. ⏳ Bring-up under way on two boards: board 1 passed the unpowered, USB power and flashing stages, and board 2 flashes too (2026-12-08). On both, the keys, A/B slider, radio and indicator work, and the board's own keys move shades by group and by point-and-press with the IR LEDs fitted (board 1: 2026-12-08; board 2: 2026-12-09). Battery not yet tested; IR LED current not yet measured; log in [docs/BRINGUP.md](docs/BRINGUP.md) |
-| Enclosure (3D-printed clamshell, [hardware/enclosure/](hardware/enclosure/README.md)) | ✅ modelled, fit checks pass against the board; test print arrived 2026-11-20 and its values are in the model; five cases ordered 2026-11-26 (`case-rev1`), printed 2026-12-02, arrived 2026-12-07; first fit: the A/B slider works but is fussy, improvements under consideration |
-| Firmware pin profile for the PCB (`pio run -e handheld`) | ⏳ runs on boards 1 and 2 (2026-11-25, 2026-12-08): serial menu, keys, A/B slider, radio and battery reading work (the voltage reads about 4.5 % high), and the board's keys move shades in group mode and by point-and-press; the indicator works (2026-12-08) |
-| Final remote: button UX, indicator LED, deep sleep, enclosure | ⏳ key logic written and host-tested, and running on the breadboard through the laptop keys (fw 0.9.11–0.9.12) and on the PCB through its own keys (since fw 0.9.14; current 0.9.15); LED patterns and deep sleep still to be written |
+| IR protocol | ✅ decoded: 4-bit codes, channels A and B (2026-11-07 and 08). [IR_PROTOCOL.md](docs/IR_PROTOCOL.md) |
+| RF protocol | ✅ air settings confirmed by sniffing both remotes (2026-11-11); wake, group, setup and position frames. [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
+| Breadboard clone | ✅ moves shades with no original remote: point-and-press with its own wake and group commands (2026-11-11), pairing under its own ID (2026-11-12), absolute position (experimental, 2026-11-18) |
+| Handheld PCB, rev 1 | ⏳ five boards received 2026-11-25. On boards 1 and 2 the board's own keys move shades by group and by point-and-press (2026-12-08, 2026-12-09). Not yet tested: battery, IR LED current. [BRINGUP.md](docs/BRINGUP.md) |
+| Handheld firmware | ⏳ the key logic is host-tested and runs on the PCB (fw 0.9.15). Not yet written: LED patterns, deep sleep. [CHANGELOG.md](CHANGELOG.md) |
+| Case | ⏳ five printed cases arrived 2026-12-07; on first fit the A/B slider works but is fussy, and a saddle slider is proposed. [enclosure README](hardware/enclosure/README.md) |
+| nRF24 modules | ⏳ 3 of a 10-pack pass `test`; the rest untested |
 
 ## Next steps
 
@@ -130,29 +125,13 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | **nRF24** | The nRF24L01+ 2.4 GHz radio module, the same kind of radio as in the original remote. Ours may be Si24R1 clones |
 | **Capture** | A recording kept as evidence in [captures/](captures/): serial logs and logic-analyzer files |
 
-## Technical approach
-### What the original remote does
+## How it works
 
-- **IR mode (red LED):** a proprietary IR code on a 40 kHz carrier, aimed at one shade. Pressing the opposite button stops movement.
-- **RF mode (green LED):** an nRF24L01+ inside the remote. You select a group, then press OPEN or CLOSE within 5 s (we measured about 6.5 s; pressing a group key again restarts the window). Prior community work ([spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf), `docs/rf-protocol.md`, citing FCC filings, a register dump and SDR captures; and the [Arduino forum](https://forum.arduino.cc/t/nrf24l01-hack-on-hunter-douglas-shades/676940)) reports:
+- **IR (red mode):** a 4-bit code on a 40 kHz carrier, repeated every 17.19 ms while the key is held. It carries no shade address: the shade the remote is aimed at responds.
+- **RF (green mode):** an nRF24 at 2 Mbps on channels 33, 52 and 71 in rotation, sending a static 5-byte payload, `ID0 ID1 MODE GROUP ACTION`, with no rolling code. Group commands are obeyed only from a remote ID paired to the shade; pairing sends setup frames together with the IR.
+- **The two work together:** a red-mode press also sends an RF wake (`ID 01 00 80`), and a sleeping shade ignores the IR without it. That was our finding (2026-11-11), and it explains why learning remotes fail.
 
-  | Parameter | Platinum handheld |
-  |---|---|
-  | Channels | 33, 52, 71 (2433 / 2452 / 2471 MHz), one packet per channel in rotation, for as long as the key is held |
-  | Data rate | 2 Mbps |
-  | Address | 3 bytes, `E7 E7 E7` (the nRF24 power-on default) |
-  | Payload | 5 bytes, static: `ID0 ID1 MODE GROUP ACTION` |
-  | CRC / auto-ack | CRC-16 / off |
-  | Original TX power | about −6 dBm |
-
-  - `ID0 ID1` identify the remote. Group commands are checked against the ID (a made-up ID gets no response), but the red-mode wake isn't (2026-11-12). Our two remotes have different IDs, and both work.
-  - `MODE` is `20` with a group active, `01` for a red-mode press, and `30` / `31` for a setup-mode (pairing) add / remove. `GROUP` is `01/02/04/08` for groups 1–4, `FF` for All. `ACTION` is `A1` up held, `A2` down held, then `21` / `22` as a release tail; with the remote's A/B slider on B they are `A3` / `A4` and `23` / `24` (our sniff, 2026-11-25).
-  - **A red-mode (IR) arrow press also sends RF:** `ID 01 00 80` while held, with no direction. The shade needs it before it will act on the IR. Our finding, 2026-11-11.
-  - Example from the forum (another remote's ID): `03 C1 20 01 A1`, group 1 up.
-  - Channel 7 / 1 Mbps, quoted in one forum thread, conflicts with this. spitcool's notes associate those settings with the later PowerView Pebble remote.
-  - **Confirmed on both our remotes** by sniffing ch 33 (2026-11-11). Details in [RF_PROTOCOL.md](docs/RF_PROTOCOL.md).
-
-Open questions and the reverse-engineering plan: [docs/RESEARCH.md](docs/RESEARCH.md).
+The RF air settings come from [spitcool/hd-platinum-rf](https://github.com/spitcool/hd-platinum-rf) and the [Arduino forum](https://forum.arduino.cc/t/nrf24l01-hack-on-hunter-douglas-shades/676940); our sniffs confirmed them. Details, evidence and open questions: [IR_PROTOCOL.md](docs/IR_PROTOCOL.md), [RF_PROTOCOL.md](docs/RF_PROTOCOL.md), [RESEARCH.md](docs/RESEARCH.md).
 
 ## Hardware
 
