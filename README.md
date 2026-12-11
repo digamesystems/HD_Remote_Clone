@@ -40,6 +40,7 @@ The protocols aren't documented, so the first phase was reverse engineering. Thi
 | Build the handheld | [docs/HARDWARE.md](docs/HARDWARE.md) (spec), [hardware/](hardware/README.md) (PCB), [hardware/enclosure/](hardware/enclosure/README.md) (case), [docs/BOM.md](docs/BOM.md), [docs/BRINGUP.md](docs/BRINGUP.md), [docs/COSTS.md](docs/COSTS.md) |
 | Check the raw evidence | [captures/](captures/) (serial logs, logic-analyzer files; remote IDs redacted) |
 | Test a change | [TESTING.md](TESTING.md) |
+| Look up a word used here | [Words used here](#words-used-here), below |
 
 ## Contributing
 
@@ -74,6 +75,31 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | Enclosure (3D-printed clamshell, [hardware/enclosure/](hardware/enclosure/README.md)) | ✅ modelled, fit checks pass against the board; test print arrived 2026-11-20 and its values are in the model; five cases ordered 2026-11-26 (`case-rev1`), printed 2026-12-02, arrived 2026-12-07; first fit: the A/B slider works but is fussy, improvements under consideration |
 | Firmware pin profile for the PCB (`pio run -e handheld`) | ⏳ runs on boards 1 and 2 (2026-11-25, 2026-12-08): serial menu, keys, A/B slider, radio and battery reading work (the voltage reads about 4.5 % high), and the board's keys move shades in group mode and by point-and-press; the indicator works (2026-12-08) |
 | Final remote: button UX, indicator LED, deep sleep, enclosure | ⏳ key logic written and host-tested, and running on the breadboard through the laptop keys (fw 0.9.11–0.9.12) and on the PCB through its own keys (since fw 0.9.14; current 0.9.15); LED patterns and deep sleep still to be written |
+
+## Words used here
+
+| Word | Meaning |
+|---|---|
+| **Platinum** | Hunter Douglas's 2013-era motorized-shade system, before PowerView. Its handheld remote talks to the shades by IR and by 2.4 GHz radio |
+| **Original remote** | The Platinum handheld this project replaces (FCC ID UXURC4U2 here). "Working" and "weak" name our two, one of them degraded |
+| **Clone** | This project's remote: the breadboard, or the handheld PCB |
+| **Breadboard / handheld** | The two hardware targets. The breadboard (ESP32-DevKitC on jumpers) did the reverse engineering; the handheld is the custom PCB in a printed case. Build envs `esp32dev` and `handheld` |
+| **Red mode / green mode** | The original remote's two ways to use the arrows, named after its indicator colour. Red: point-and-press, IR to the one shade it's aimed at. Green: a group command over RF, after a group key |
+| **Point-and-press** | Red mode: aim at a shade's sensor eye and press an arrow. Moves only that shade |
+| **Wake** | The RF frame (`ID 01 00 80`) a red-mode arrow sends alongside its IR. A sleeping shade ignores the IR without it ([RF_PROTOCOL.md](docs/RF_PROTOCOL.md)) |
+| **Sleep** | After a few seconds idle, a shade often misses a short press: the first press of a session needs the wake to keep coming for about 1–2 s along with the IR ([RESEARCH.md](docs/RESEARCH.md)) |
+| **Group** | One of four groups (1–4) a shade can be paired to; **All** addresses every group. One group command moves every shade in the group |
+| **Group window** | The time after a group key in which the arrows send a group command (green). About 6.5 s on the original remote, 10 s on the clone; pressing a group key again restarts it |
+| **Setup mode / pairing** | Adding a shade to a group or removing it: SETUP, a group key, then OPEN (add) or CLOSE (remove) aimed at the shade. Sends setup frames plus the normal IR. Not the Master Reset, which this project never uses |
+| **Remote ID** | The two bytes that identify a remote. Shades obey group commands only from IDs paired to them; the wake isn't checked. Private: redacted as `xx xx` / `yy yy` |
+| **Frame** | One 5-byte radio packet, `ID0 ID1 MODE GROUP ACTION`, sent repeatedly on channels 33, 52 and 71 in rotation. An IR frame is a header plus 4 bits |
+| **Release tail** | The different frame a remote sends for a short time after a key is let go (for example `21` after `A1` in group mode) |
+| **Channel A / B** | Two IR code sets, chosen with the remote's A/B slider; a shade is set to one of them. The slider also changes group frames' action byte, though channel-A shades obey both |
+| **Position** | Experimental: an absolute target for a group's rail, 0 (bottom) to 255 (top), sent as `50` frames then `32` frames. From spitcool's decoding of the Platinum App Bridge; replayed by the clone (2026-11-18) |
+| **Rail; top-down / bottom-up** | The one moving bar on our shades. A top-down shade's fabric hangs from the top of the window to the rail; a bottom-up shade's rises from the bottom to it. On bottom-up shades DOWN opens |
+| **5 s cap** | No transmit lasts more than 5 s: holding OPEN 6 s at a fully open shade resets its limits |
+| **nRF24** | The nRF24L01+ 2.4 GHz radio module, the same kind of radio as in the original remote. Ours may be Si24R1 clones |
+| **Capture** | A recording kept as evidence in [captures/](captures/): serial logs and logic-analyzer files |
 
 ## Technical approach
 ### What the original remote does
