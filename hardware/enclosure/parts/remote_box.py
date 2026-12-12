@@ -109,6 +109,10 @@ PIPE_GAP_MIN, PIPE_GAP_MAX = 0.5, 1.5   # pipe end to LED dome: clear of toleran
 # 1.5 mm travel). The switch's long axis runs across the width; its actuator points to the back.
 AB_FROM_FRONT = 26
 AB_TRAVEL = 1.5        # = the switch's travel (the slider moves 1:1)
+# Which end is A: toward the BOOT edge (+Y), the left side with the remote pointing away from the user;
+# B is toward the antenna edge (-Y). Read on a rev 1 board (docs/BRINGUP.md, A/B slider). The model had
+# the two names swapped until 2026-12-12 (John spotted it in the viewer).
+AB_POS_A, AB_POS_B = AB_TRAVEL / 2, -AB_TRAVEL / 2   # slider and actuator centre, Y
 AB_KNOB_W, AB_KNOB_L = 8.0, 3.6   # knob in the slot: across the width, along the length
 AB_SW_BODY = (2.8, 6.7, 1.7)      # along X, across Y, height. C&K PCM12SMTR datasheet (I-44): 6.7 long, 1.4 tall;
                                    # the fitted switch's can stands about 1.7 above the board (John, 2026-11-26)
@@ -465,7 +469,7 @@ for name in ("1", "2", "3", "4", "ALL"):
 # Board-riding (decided 2026-11-21, John): the drive block reaches down to the board and slides on
 # it, so downward pressure goes into the board, not the switch. The plate under the face only stops
 # it lifting out; it has AB_FACE_PLAY of room.
-_ab_sw_x, _ab_pos_a, _ab_board = L / 2 - AB_FROM_FRONT, -AB_TRAVEL / 2, Z0 + PCB_TOP_Z
+_ab_sw_x, _ab_pos_a, _ab_board = L / 2 - AB_FROM_FRONT, AB_POS_A, Z0 + PCB_TOP_Z
 _ab_plate_top = FACE_UNDER - AB_FACE_PLAY
 _ab_knob = extrude(Plane.XY.offset(_ab_plate_top) * Pos(_ab_sw_x - AB_KNOB_SHIFT, _ab_pos_a)
                    * RectangleRounded(AB_KNOB_L, AB_KNOB_W, AB_KNOB_L / 2 - 0.01),

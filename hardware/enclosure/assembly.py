@@ -278,7 +278,7 @@ def build_parts(m):
     # A/B: side-actuated switch + printed slider (knob, retaining plate, blade, fork)
     bx, by, bh = m["AB_SW_BODY"]
     ax_, ay_w, ah = m["AB_SW_ACT"]
-    sw_x, pos_a = fx(m["AB_FROM_FRONT"]), -m["AB_TRAVEL"] / 2
+    sw_x, pos_a = fx(m["AB_FROM_FRONT"]), m["AB_POS_A"]
     p["A/B switch"] = (Pos(sw_x, 0, top) * Box(bx, by, bh, align=(Align.CENTER, Align.CENTER, Align.MIN))
                        + Pos(sw_x - bx / 2 - ax_ / 2, pos_a, top + bh / 2 - ah / 2)
                        * Box(ax_, ay_w, ah, align=(Align.CENTER, Align.CENTER, Align.MIN)))
@@ -416,20 +416,20 @@ def check(m, p, info):
     # A/B slider at both ends of its travel
     bx, by, bh = info["body"]
     body = Pos(info["sw_x"], 0, m["Z0"] + m["PCB_TOP_Z"]) * Box(bx, by, bh, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    for dy, end in ((0, "A"), (m["AB_TRAVEL"], "B")):
+    for dy, end in ((0, "A"), (m["AB_POS_B"] - m["AB_POS_A"], "B")):
         s = p["A/B slider"].moved(Location((0, dy, 0)))
         ok(ov(s, body) < 1e-6 and ov(s, top) < 1e-6, f"A/B slider clear at the {end} end")
     # the notch grips the actuator: clear of it at rest, but it can't move more than the play
     ax_, ay_w, ah = m["AB_SW_ACT"]
     t0 = m["Z0"] + m["PCB_TOP_Z"]
-    act = Pos(info["sw_x"] - bx / 2 - ax_ / 2, -m["AB_TRAVEL"] / 2, t0 + bh / 2 - ah / 2) * Box(
+    act = Pos(info["sw_x"] - bx / 2 - ax_ / 2, m["AB_POS_A"], t0 + bh / 2 - ah / 2) * Box(
         ax_, ay_w, ah, align=(Align.CENTER, Align.CENTER, Align.MIN))
     s, nudge = p["A/B slider"], m["AB_NOTCH_PLAY"] + 0.05
     ok(ov(s, act) < 1e-6 and all(ov(s, act.moved(Location((0, d, 0)))) > 1e-6 for d in (nudge, -nudge)),
        f"A/B notch holds the actuator (play {m['AB_NOTCH_PLAY']} mm each side)")
     # board-riding slider: foot on the board, clear of the switch's mounting tabs, still engaged lifted
     ab = info["ab"]
-    for dy, end in ((0, "A"), (m["AB_TRAVEL"], "B")):
+    for dy, end in ((0, "A"), (m["AB_POS_B"] - m["AB_POS_A"], "B")):
         s_ = p["A/B slider"].moved(Location((0, dy, 0)))
         near = min(s_.distance_to(Pos(x, y, ab["board_top"]) * Box(
             0.8, 1.0, 0.3, align=(Align.CENTER, Align.CENTER, Align.MIN))) for x, y in ab["tabs"])
@@ -474,13 +474,13 @@ def check(m, p, info):
             over = s & (Pos(sx, 0, t0) * Box(bx, 40, 20, align=(Align.CENTER, Align.CENTER, Align.MIN)))
             roof = over.bounding_box().min.Z - (t0 + bh) if over is not None else -1
             ok(roof >= 0.2 - 1e-3 and all(ov(s.moved(Location((0, dy, 0))), body) < 1e-6
-                                         for dy in (0, m["AB_TRAVEL"])),
+                                         for dy in (0, m["AB_POS_B"] - m["AB_POS_A"])),
                f"A/B saddle bridges the switch ({roof:.2f} mm over the can) at both ends of travel")
             leads = Pos(body_front, 0, t0) * Box(m["AB_LEAD_L"], by, m["AB_LEAD_H"],
                                                  align=(Align.MIN, Align.CENTER, Align.MIN))
             lift = fb.min.Z - (t0 + m["AB_LEAD_H"])
             ok(lift >= m["AB_LEAD_LIFT"] - 1e-3 and all(
-                ov(s.moved(Location((0, dy, 0))), leads) < 1e-6 for dy in (0, m["AB_TRAVEL"])),
+                ov(s.moved(Location((0, dy, 0))), leads) < 1e-6 for dy in (0, m["AB_POS_B"] - m["AB_POS_A"])),
                f"A/B saddle's front leg clears the switch's leads at both ends ({lift:.2f} mm above them)")
             # bearing band: where the leg's inner face is flat, probed in a 0.05 mm slice at that face
             # (a chamfer or rounding on its bottom edge would shrink it)
@@ -745,7 +745,7 @@ def check_board(m, p, board):
             msg = "A/B: couldn't find the actuator in the PCM12 model"
             fails.append(msg); out.append("FAIL  " + msg)
         else:
-            dy = act.bounding_box().center().Y - (-m["AB_TRAVEL"] / 2)
+            dy = act.bounding_box().center().Y - m["AB_POS_A"]
             v = ov(ab_sw, p["A/B slider"].moved(Location((0, dy, 0))))
             ok = v <= 0.01
             msg = (f"A/B slider notch holds the real PCM12 actuator (slider moved {dy:+.2f} mm to the "
