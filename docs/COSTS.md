@@ -12,6 +12,7 @@ What the prototypes actually cost to get into hand, per board and per case. Upda
 
 | Date | Vendor | What | Merchandise | Shipping | Duties and tax | Landed | Charged to |
 |---|---|---|---|---|---|---|---|
+| 2026-12-12 | Xometry | 2 saddle A/B sliders (prototype), SLS Nylon 12, natural white | $10.70 | $0.00 | $1.08 | $11.78 | Development (case) |
 | 2026-11-26 | JLC3DP | 5 cases, `case-rev1`: shells ×5 each (black), 7 caps and the A/B slider ×5 each (natural grey) | $121.95 | $35.61 | $65.45 | $223.01 | Case batch (5) |
 | 2026-11-17 | JLCPCB | 5 assembled boards (PCB $17.69, PCBA $148.20) | $165.89 | $37.92 | $82.17 | $285.98 | Board batch (5) |
 | 2026-11-17 | DigiKey | J401 sockets ×10, D501 ×10, light pipes ×15, J102 ×10 | $25.40 | $7.40 | $6.11 | $38.91 | Board batch (5) |
@@ -21,6 +22,8 @@ What the prototypes actually cost to get into hand, per board and per case. Upda
 | 2026-11-15 | Amazon | M2/M2.5/M3 pan-head self-tapping screws, 1200-piece assortment | $8.49 | $0.00 | $0.85 | $9.34 | Case batch (5), hardware |
 | 2026-11-13 | DigiKey | Key switches TS02-66-130-BK-160-SCR-D ×100 | $10.33 | $8.49 | $3.27 | $22.09 | Board batch (5) |
 | 2026-11-13 | JLC3DP | Enclosure test piece (7 parts) | $10.79 | $31.65 | $23.08 | $65.52 | Development (case) |
+
+The saddle slider order (placed 2026-12-12, John): $5.35 each on Xometry's Fastest option, made in the USA, with free shipping. The $1.08 is the order total less the parts, taken to be sales tax. Standard was quoted at $6.26 for two (by Dec 21), and one in MJF grey at $23.87 (by Dec 23). Not yet arrived.
 
 The case order (placed and paid 2026-11-26, John): MJF PA12-HP, 3-day build. The merchandise is the top shell $40.05 and the bottom shell $43.90 for five each; the black dye came with the Black colour at $0.00. The seven caps and the slider cost $4.75 each for five, so every small part sits at the $0.95 minimum per piece. Its duties and tax are customs $48.78, disbursement fee $4.44 and sales tax $12.23. Shipping is UPS Express Saver (DDP), so the duties were paid at checkout. **Arrived 2026-12-07 with no further charges** (John), so the row is final (unlike the test piece, which drew a duty bill on arrival).
 
@@ -56,7 +59,7 @@ The screw assortment is charged to the case batch: each case uses 4 board screws
 
 **One remote, landed** (electronics plus battery plus case): $86.03 + $46.47 = **$132.50**, before any development costs.
 
-**Development, not spread over the units:** IR sink-test parts $5.76; the test piece $65.52 (total $71.28).
+**Development, not spread over the units:** IR sink-test parts $5.76; the test piece $65.52; the two saddle slider prototypes $11.78 (total $83.06).
 
 **One-time costs inside the JLCPCB figure** (the same for 5 boards or 50): setup $25.75, stencil $8.27, engineering $4.00, feeder loading $52.70, together $90.72. A larger batch spreads them, and a second batch would repeat them.
 
