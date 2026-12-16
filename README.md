@@ -16,7 +16,7 @@ A DIY replacement for the handheld remote used with Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas", "Platinum" and "PowerView" are their trademarks and are used here only to say what this works with.
 
-**TL;DR** (summary checked 2026-12-11 13:14)
+**TL;DR** (summary checked 2026-12-16)
 
 - **What it is:** a DIY replacement for the handheld remote of Hunter Douglas **Platinum Technology** shades (the 2013-era system, before PowerView), built on an ESP32 with an IR LED and an nRF24 2.4 GHz radio.
 - **What it does:** everything the original remote does. It moves one shade by point-and-press (IR, with the RF wake a sleeping shade needs), moves groups by radio, and pairs with shades under its own remote ID, so no original remote is needed. It can also send absolute positions, which the original handheld can't.
