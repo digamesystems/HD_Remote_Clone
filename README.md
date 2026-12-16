@@ -88,14 +88,14 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | RF protocol | ✅ air settings confirmed by sniffing both remotes (2026-11-11); wake, group, setup and position frames. [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
 | Breadboard clone | ✅ moves shades with no original remote: point-and-press with its own wake and group commands (2026-11-11), pairing under its own ID (2026-11-12), absolute position (experimental, 2026-11-18) |
 | Handheld PCB, rev 1 | ⏳ five boards received 2026-11-25. On boards 1 and 2 the board's own keys move shades by group and by point-and-press (2026-12-08, 2026-12-09). Not yet tested: battery, IR LED current. [BRINGUP.md](docs/BRINGUP.md) |
-| Handheld firmware | ⏳ the key logic is host-tested and runs on the PCB (fw 0.9.15). Not yet written: LED patterns, deep sleep. [CHANGELOG.md](CHANGELOG.md) |
+| Handheld firmware | ⏳ the key logic is host-tested and runs on the PCB. Deep sleep (fw 0.9.16) sleeps and wakes on board 1 (John, 2026-12-16; sleep current not yet measured). Not yet written: LED patterns, low-battery handling. [CHANGELOG.md](CHANGELOG.md) |
 | Case | ⏳ five printed cases arrived 2026-12-07; on first fit the A/B slider works but is fussy, and a saddle slider is proposed. [enclosure README](hardware/enclosure/README.md) |
 | nRF24 modules | ⏳ 3 of a 10-pack pass `test`; the rest untested |
 
 ## Next steps
 
 1. **Finish bring-up on boards 1 and 2:** battery power and charging (stage 7), the board in its case (stage 8), and the IR LED current. Log in [BRINGUP.md](docs/BRINGUP.md).
-2. **Handheld firmware:** the indicator's LED patterns and deep sleep between presses; then try the setup-mode blink, which is written but untested ([FIRMWARE.md](docs/FIRMWARE.md)).
+2. **Handheld firmware:** the indicator's LED patterns and low-battery handling; then try the setup-mode blink, which is written but untested ([FIRMWARE.md](docs/FIRMWARE.md)).
 3. **The A/B slider:** compare the proposed saddle slider (branch `slider-saddle`) with the current one, which can slip off its switch ([enclosure README](hardware/enclosure/README.md)).
 4. **First user trial:** a non-developer in the household uses a finished handheld every day ([BRINGUP.md](docs/BRINGUP.md#after-bring-up-first-user-trial)).
 5. **Open protocol questions:** how a channel-B shade treats group commands, the shade's receptive window after a wake, and the weak remote's extra tail ([RESEARCH.md](docs/RESEARCH.md)).

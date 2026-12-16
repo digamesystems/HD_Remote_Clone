@@ -438,6 +438,11 @@ void stop() {
   mode = Mode::Idle;
 }
 
+void powerDown() {
+  stop();
+  if (radioOk) radio.powerDown();
+}
+
 bool busy() { return mode != Mode::Idle; }
 
 void poll() {

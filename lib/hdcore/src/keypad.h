@@ -26,6 +26,12 @@ class Keypad {
   // group command. Returns the mask of keys newly pressed by this call.
   uint8_t poll(uint8_t raw, uint32_t now, Handheld& h);
 
+  // The keys that woke the chip from deep sleep: marks each as down at once
+  // (no debounce wait) and presses it in `h`, in poll()'s order. A short tap
+  // may be over before the firmware runs; the key still counts as pressed, and
+  // the next poll() that reads it up releases it after the usual debounce.
+  void wake(uint8_t keys, uint32_t now, Handheld& h);
+
   // Mask of the keys that are down, debounced.
   uint8_t held() const;
 

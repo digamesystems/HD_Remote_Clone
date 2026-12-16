@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Tier 1 (host): handheld key behaviour (hd::ui::Handheld), the key debouncer
-// and the eight-key pad that feeds the behaviour.
+// Tier 1 (host): handheld key behaviour (hd::ui::Handheld), the key debouncer,
+// the eight-key pad that feeds the behaviour, and deep sleep (when to sleep,
+// and the keys that woke the chip).
 #include <unity.h>
 
 #include "handheld.h"
 #include "keypad.h"
+#include "sleep_policy.h"
 
 using namespace hd::ui;
 
@@ -341,6 +343,108 @@ void test_keypad_setup_group_arrow_pairs() {
   TEST_ASSERT_EQUAL_HEX8(0x01, o.group);
 }
 
+// --- waking from deep sleep ---
+
+void test_keypad_wake_tap_already_released_still_sends() {
+  // UP woke the chip but was let go before the firmware ran.
+  Keypad p;
+  Handheld h;
+  p.wake(keyBit(Key::Up), 100, h);
+  TEST_ASSERT_EQUAL_HEX8(keyBit(Key::Up), p.held());
+  Output o = h.update(100);
+  TEST_ASSERT_EQUAL(Tx::Wake, o.tx);
+  TEST_ASSERT_TRUE(o.up);
+  TEST_ASSERT_EQUAL_HEX8(0, p.poll(0, 110, h));  // reads up: debounce running
+  TEST_ASSERT_EQUAL(Tx::Wake, h.update(110).tx);
+  p.poll(0, 135, h);                             // 25 ms up: released
+  TEST_ASSERT_EQUAL_HEX8(0, p.held());
+  assertIdleOut(h.update(135));
+}
+
+void test_keypad_wake_key_still_held_is_one_press() {
+  Keypad p;
+  Handheld h;
+  p.wake(keyBit(Key::Down), 0, h);
+  uint8_t again = 0;
+  for (uint32_t t = 10; t <= 500; t += 10) again |= p.poll(keyBit(Key::Down), t, h);
+  TEST_ASSERT_EQUAL_HEX8(0, again);
+  TEST_ASSERT_EQUAL(Tx::Wake, h.update(500).tx);
+}
+
+void test_keypad_wake_group_key_opens_window() {
+  Keypad p;
+  Handheld h;
+  p.wake(keyBit(Key::G2), 0, h);
+  settle(p, h, 0, 10);
+  TEST_ASSERT_EQUAL(Led::Green, h.update(100).led);
+  settle(p, h, keyBit(Key::Up), 1000);
+  Output o = h.update(1030);
+  TEST_ASSERT_EQUAL(Tx::Group, o.tx);
+  TEST_ASSERT_EQUAL_HEX8(0x02, o.group);
+}
+
+void test_keypad_wake_group_and_arrow_together_is_a_group_command() {
+  Keypad p;
+  Handheld h;
+  p.wake(keyBit(Key::Up) | keyBit(Key::G4), 0, h);
+  Output o = h.update(0);
+  TEST_ASSERT_EQUAL(Tx::Group, o.tx);
+  TEST_ASSERT_EQUAL_HEX8(0x08, o.group);
+}
+
+void test_sleep_policy_off_never_sleeps() {
+  hd::power::SleepPolicy s;
+  TEST_ASSERT_FALSE(s.update(0, true));
+  TEST_ASSERT_FALSE(s.update(1000000, true));
+}
+
+void test_sleep_policy_sleeps_after_quiet_idle_time() {
+  hd::power::SleepPolicy s;
+  s.config().enabled = true;
+  s.config().idleMs = 2000;
+  TEST_ASSERT_FALSE(s.update(0, false));
+  TEST_ASSERT_FALSE(s.update(500, true));
+  TEST_ASSERT_FALSE(s.update(1999, true));  // 1999 ms since the last busy reading
+  TEST_ASSERT_TRUE(s.update(2000, true));
+}
+
+void test_sleep_policy_busy_or_activity_restarts_idle_time() {
+  hd::power::SleepPolicy s;
+  s.config().enabled = true;
+  s.config().idleMs = 2000;
+  s.update(0, true);
+  TEST_ASSERT_FALSE(s.update(1500, false));  // e.g. green window open
+  TEST_ASSERT_FALSE(s.update(3000, true));
+  TEST_ASSERT_TRUE(s.update(3500, true));
+  s.activity(4000);                          // serial input
+  TEST_ASSERT_FALSE(s.update(5999, true));
+  TEST_ASSERT_TRUE(s.update(6000, true));
+}
+
+void test_sleep_policy_survives_millis_wrap() {
+  hd::power::SleepPolicy s;
+  s.config().enabled = true;
+  s.config().idleMs = 2000;
+  const uint32_t t0 = 0xFFFFFC00u;  // 1024 ms before the wrap
+  s.update(t0, false);
+  TEST_ASSERT_FALSE(s.update(t0 + 1500, true));
+  TEST_ASSERT_TRUE(s.update(t0 + 2000, true));
+}
+
+void test_wake_mask_maps_gpios_to_keys() {
+  // The handheld's pins, in Key order (include/pins.h).
+  const uint8_t pins[8] = {32, 33, 26, 34, 27, 36, 25, 35};
+  const uint64_t all = hd::power::pinMask(pins, 8);
+  TEST_ASSERT_EQUAL_HEX8(0xFF, hd::power::keysFromWakeMask(all, pins, 8));
+  TEST_ASSERT_TRUE((all >> 36) & 1);  // above bit 31: needs the 64-bit mask
+  TEST_ASSERT_EQUAL_HEX8(keyBit(Key::G4),
+                         hd::power::keysFromWakeMask(uint64_t(1) << 36, pins, 8));
+  TEST_ASSERT_EQUAL_HEX8(keyBit(Key::Up) | keyBit(Key::Setup),
+                         hd::power::keysFromWakeMask((uint64_t(1) << 32) | (uint64_t(1) << 35),
+                                                     pins, 8));
+  TEST_ASSERT_EQUAL_HEX8(0, hd::power::keysFromWakeMask(uint64_t(1) << 14, pins, 8));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_group_bytes);
@@ -370,5 +474,14 @@ int main(int, char**) {
   RUN_TEST(test_keypad_group_and_arrow_together_is_a_group_command);
   RUN_TEST(test_keypad_held_arrow_stops_at_5s);
   RUN_TEST(test_keypad_setup_group_arrow_pairs);
+  RUN_TEST(test_keypad_wake_tap_already_released_still_sends);
+  RUN_TEST(test_keypad_wake_key_still_held_is_one_press);
+  RUN_TEST(test_keypad_wake_group_key_opens_window);
+  RUN_TEST(test_keypad_wake_group_and_arrow_together_is_a_group_command);
+  RUN_TEST(test_sleep_policy_off_never_sleeps);
+  RUN_TEST(test_sleep_policy_sleeps_after_quiet_idle_time);
+  RUN_TEST(test_sleep_policy_busy_or_activity_restarts_idle_time);
+  RUN_TEST(test_sleep_policy_survives_millis_wrap);
+  RUN_TEST(test_wake_mask_maps_gpios_to_keys);
   return UNITY_END();
 }

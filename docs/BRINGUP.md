@@ -243,6 +243,15 @@ What to watch for (proposed):
 - **All four groups respond** to the new board, and the position **presets work** (John).
 - **The board's own keys drive the shades** (fw 0.9.14, USB power): John reports it works. `pio test -e native` passed (108 of 108) before the upload.
 
+**Board 1, deep sleep (2026-12-16, John; fw 0.9.16, USB power, no cell):**
+
+- **`sleep now` and wake:** the board went to sleep and woke on UP. The wake line showed about 300 ms after reset. That counts from the app's start, so it leaves out the ROM boot and image check before it; the time from key press to first transmission hasn't been measured. Where the 300 ms in setup goes isn't known yet.
+- **Every key wakes it** (all eight, John). Moving the A/B slider doesn't, as designed (GPIO 14 isn't a wake pin; the firmware reads it on each wake).
+- **The waking press sends:** the shade moved on the press that woke the board (John).
+- **Sleeps by itself:** with `sleep on`, left alone, it went to sleep after about 2 s (John).
+- **Wake delay not noticeable:** the wake is fast enough that a press from sleep feels no different from a board that doesn't sleep (John).
+- Still to check: pin levels while asleep (CSN high, CE low, IR drive low), and the time from key press to first transmission. Sleep current needs the cell (stage 7).
+
 ### Board 2
 
 | Stage | Result | Notes |

@@ -127,6 +127,13 @@ class Debouncer {
   explicit Debouncer(uint32_t debounceMs = 25) : ms_(debounceMs) {}
   bool update(bool raw, uint32_t now);
   bool pressed() const { return stable_; }
+  // Sets the stable state without waiting, as if the input had read `down`
+  // until `now` (a key that woke the chip from deep sleep). A later update()
+  // with the other level debounces as usual.
+  void force(bool down, uint32_t now) {
+    stable_ = last_ = down;
+    changedAt_ = now;
+  }
 
  private:
   uint32_t ms_;

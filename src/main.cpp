@@ -4,6 +4,9 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#if defined(HD_BOARD_HANDHELD)
+#include <esp_sleep.h>
+#endif
 
 #include "handheld.h"
 #include "hd_ir.h"
@@ -15,13 +18,14 @@
 #include "parse.h"
 #include "pins.h"
 #include "rf_tools.h"
+#include "sleep_policy.h"
 #include "tx_scheduler.h"
 
 namespace {
 
 // Bring-up firmware version, shown at boot and in `help`. Bump the last digit
 // with each improvement.
-constexpr const char* kFwVersion = "0.9.15";
+constexpr const char* kFwVersion = "0.9.16";
 
 enum class Mode { Idle, IrCapture, RfBusy } mode = Mode::Idle;
 String line;
@@ -165,6 +169,11 @@ void help() {
       "  led <r|g|both|off>      indicator LED (handheld PCB only)\n"
       "  led swap [on|off]       exchange red and green, for a D501 fitted reversed;\n"
       "                          saved on this board\n"
+      "  sleep [on|off|idle <ms>|now]  deep sleep (handheld PCB): on = sleep after ms\n"
+      "                          quiet (default 2000; saved on this board), off = stay\n"
+      "                          awake (default). now = sleep at once, even if off.\n"
+      "                          Any key wakes it and acts as a press; serial input\n"
+      "                          doesn't (press a key or RESET)\n"
       "  pin <gpio> [ms]         logic probe: level, edges, % low (default 3000 ms)\n"
       "  # <note>                comment for the log; works during capture\n"
       "  help\n"));
@@ -248,6 +257,7 @@ constexpr uint32_t kTapMs = 300;  // hold off: released this long after the pres
 // the LED shows it too.
 hd::ui::Handheld ui;
 bool windowShown = false;
+hd::power::SleepPolicy sleepPolicy;  // deep sleep; used on the handheld PCB only
 constexpr uint32_t kBlinkMs = 250;  // setup mode's blinking green: on and off time
 
 #if defined(HD_BOARD_HANDHELD)
@@ -488,6 +498,14 @@ constexpr const char* kKeyNames[hd::ui::kKeyCount] = {"UP", "DOWN", "1",   "2",
                                                       "3",  "4",    "ALL", "SETUP"};
 hd::ui::Keypad pad;
 
+// The keys' raw levels as a key mask (bit i = kKeyPins[i] high = pressed).
+uint8_t readKeys() {
+  uint8_t raw = 0;
+  for (int i = 0; i < hd::ui::kKeyCount; i++)
+    if (digitalRead(kKeyPins[i])) raw |= static_cast<uint8_t>(1u << i);
+  return raw;
+}
+
 // Called from loop(): reads the keys and the A/B slider, and runs at most one
 // transmit step (about 50 ms) if the key logic wants one, so the keys are read
 // again between steps. The key logic ends every transmission at the 5 s cap.
@@ -498,11 +516,9 @@ void serviceKeys() {
   static hd::ui::Tx lastTx = hd::ui::Tx::None;
   static uint32_t t0 = 0;
 
-  uint8_t raw = 0;
-  for (int i = 0; i < hd::ui::kKeyCount; i++)
-    if (digitalRead(kKeyPins[i])) raw |= static_cast<uint8_t>(1u << i);
   ui.setChannelB(digitalRead(PIN_AB_SW));  // high = B
-  const uint8_t pressed = pad.poll(raw, millis(), ui);
+  const uint8_t pressed = pad.poll(readKeys(), millis(), ui);
+  if (pressed) sleepPolicy.activity(millis());
   const hd::ui::Output o = ui.update(millis());
   showLed(o.led);
 
@@ -540,6 +556,66 @@ void serviceKeys() {
     startTx();
   }
   if (!failed && !runStep(txs.next(o), st)) failed = true;  // quiet until this press ends
+}
+
+// --- Deep sleep (lib/hdcore sleep_policy.h) ---
+// Settings kept in flash with the LED swap: on/off and the idle time.
+constexpr const char* kSleepKey = "sleep";
+constexpr const char* kSleepMsKey = "sleepms";
+
+void loadSleep() {
+  Preferences prefs;
+  prefs.begin(kBoardNs, false);
+  hd::power::SleepConfig& c = sleepPolicy.config();
+  c.enabled = prefs.getBool(kSleepKey, c.enabled);
+  const uint32_t ms = prefs.getUInt(kSleepMsKey, c.idleMs);
+  if (ms >= hd::power::kMinIdleMs && ms <= hd::power::kMaxIdleMs) c.idleMs = ms;
+  prefs.end();
+}
+
+bool saveSleep(bool enabled, uint32_t idleMs) {
+  Preferences prefs;
+  prefs.begin(kBoardNs, false);
+  const bool ok = prefs.putBool(kSleepKey, enabled) == 1 && prefs.putUInt(kSleepMsKey, idleMs) == 4;
+  prefs.end();
+  if (ok) {
+    sleepPolicy.config().enabled = enabled;
+    sleepPolicy.config().idleMs = idleMs;
+  }
+  return ok;
+}
+
+void printSleep() {
+  const hd::power::SleepConfig& c = sleepPolicy.config();
+  Serial.printf("Deep sleep: %s, after %lu ms quiet (saved on this board). Any key wakes it.\n",
+                c.enabled ? "on" : "off", (unsigned long)c.idleMs);
+}
+
+// Leaves every output at its idle level and goes into deep sleep, to wake on
+// any key (ext1, any pin high). Waking resets the chip: setup() runs again and
+// passes the key that woke it to the key logic. Doesn't return, unless a key
+// is down (it would wake the chip at once).
+void goToSleep(const char* why) {
+  if (readKeys()) {
+    Serial.println("Not sleeping: a key is down.");
+    return;
+  }
+  Serial.printf("\nSleeping (%s). Any key wakes the board.\n", why);
+  Serial.flush();
+  writeLed(false, false);
+  digitalWrite(PIN_IR_TX, LOW);  // the 100k base pull-down holds the LEDs off while asleep
+  rf::powerDown();               // CE low; R402/R403 hold CSN high and CE low while asleep
+  esp_sleep_enable_ext1_wakeup(hd::power::pinMask(kKeyPins, hd::ui::kKeyCount),
+                               ESP_EXT1_WAKEUP_ANY_HIGH);
+  esp_deep_sleep_start();
+}
+
+// Called from loop(): sleeps once the board has been quiet for the idle time.
+void serviceSleep() {
+  const uint32_t now = millis();
+  const bool quiet = mode == Mode::Idle && line.length() == 0 && pad.held() == 0 &&
+                     readKeys() == 0 && ui.idle(now);
+  if (sleepPolicy.update(now, quiet)) goToSleep("idle");
 }
 #endif
 
@@ -753,6 +829,22 @@ void handle(String cmdline) {
     Serial.println("No indicator LED on this board.");
 #endif
   }
+  else if (c == "sleep") {
+#if defined(HD_BOARD_HANDHELD)
+    tok[1].toLowerCase();
+    const hd::power::SleepConfig& sc = sleepPolicy.config();
+    long v = tok[2].toInt();
+    if (tok[1] == "now") goToSleep("sleep now");
+    else if (tok[1] == "on" || tok[1] == "off") ok = saveSleep(tok[1] == "on", sc.idleMs);
+    else if (tok[1] == "idle" && v >= (long)hd::power::kMinIdleMs && v <= (long)hd::power::kMaxIdleMs)
+      ok = saveSleep(sc.enabled, v);
+    else if (tok[1].length()) ok = false;
+    if (ok) printSleep();
+    sleepPolicy.activity(millis());  // a full idle time from now
+#else
+    Serial.println("Deep sleep: handheld PCB only.");
+#endif
+  }
   else { Serial.printf("Unknown command '%s'. Type help.\n", c.c_str()); return; }
 
   if (!ok) Serial.println("Bad argument.");
@@ -764,7 +856,18 @@ void handle(String cmdline) {
 
 void setup() {
   Serial.begin(115200);
+#if defined(HD_BOARD_HANDHELD)
+  // Woken by a key: skip the boot delay and the help text, so the press that
+  // woke the board goes out as soon as possible.
+  const bool woke = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1;
+  const uint8_t wokeKeys =
+      woke ? hd::power::keysFromWakeMask(esp_sleep_get_ext1_wakeup_status(), kKeyPins,
+                                         hd::ui::kKeyCount)
+           : 0;
+  if (!woke) delay(300);
+#else
   delay(300);
+#endif
   pinMode(PIN_BTN_UP, INPUT);  // external pull-downs
   pinMode(PIN_BTN_DN, INPUT);
 #if defined(HD_BOARD_HANDHELD)
@@ -776,15 +879,33 @@ void setup() {
   pinMode(PIN_LED_GREEN, OUTPUT);
   digitalWrite(PIN_LED_GREEN, LOW);
   loadLedSwap();
+  loadSleep();
 #endif
   randomSeed(esp_random());
   ir::begin();
   rf::begin();  // non-fatal if no module yet
+#if defined(HD_BOARD_HANDHELD)
+  if (woke) {
+    ui.setChannelB(digitalRead(PIN_AB_SW));  // high = B
+    pad.wake(wokeKeys, millis(), ui);
+    sleepPolicy.activity(millis());
+    Serial.printf("\nWoke (fw %s, %lu ms after reset) on key", kFwVersion, (unsigned long)millis());
+    for (int i = 0; i < hd::ui::kKeyCount; i++)
+      if (wokeKeys & (1u << i)) Serial.printf(" %s", kKeyNames[i]);
+    if (!wokeKeys) Serial.print(" (none read)");
+    Serial.print("\n> ");
+    return;
+  }
+#endif
   help();
+#if defined(HD_BOARD_HANDHELD)
+  printSleep();
+#endif
   Serial.print("> ");
 }
 
 void loop() {
+  if (Serial.available()) sleepPolicy.activity(millis());
   while (Serial.available()) {
     char ch = Serial.read();
     hd::KeyEvent key = keys.feed(ch);
@@ -835,4 +956,7 @@ void loop() {
       Serial.print("> ");
     }
   }
+#if defined(HD_BOARD_HANDHELD)
+  serviceSleep();
+#endif
 }

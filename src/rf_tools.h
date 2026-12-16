@@ -54,6 +54,10 @@ bool getRemoteId(uint8_t out[2]);
 // Applied at the next transmit; RAM only (high at boot). False if invalid.
 bool setPa(const String& name);
 void printPa();
+// Before deep sleep: stops any scan or sniff and puts the module in power-down
+// (~1 uA; CE low). Only for going to sleep: waking resets the ESP32, and
+// begin() powers the module up again. No-op without a module.
+void powerDown();
 bool busy();  // a scan or sniff is running
 void poll();  // call from loop()
 
