@@ -1,6 +1,6 @@
 # Enclosure (3D-printed)
 
-> **TL;DR** (summary checked 2026-12-16): the handheld's case is a two-part 3D-printed clamshell, 150 × 45 × 27 mm, in MJF nylon (PA12), with 7 keycaps and an A/B slider. The shells split at the IR LED axis and close with M2 screws from underneath. The models are Python (build123d) scripts that output STEP and STL. `assembly.py` checks the case against the board's KiCad STEP export and lists every dimension that is still a guess. The table below records the decisions and their reasons.
+> **TL;DR** (summary checked 2026-12-16 12:16): the handheld's case is a two-part 3D-printed clamshell, 150 × 45 × 27 mm, in MJF nylon (PA12), with 7 keycaps and an A/B slider. The shells split at the IR LED axis and close with M2 screws from underneath. The models are Python (build123d) scripts that output STEP and STL. `assembly.py` checks the case against the board's KiCad STEP export and lists every dimension that is still a guess. The table below records the decisions and their reasons.
 
 Code-CAD models for the handheld's case and test prints, written in Python with [build123d](https://github.com/gumyr/build123d). Each part is a script that produces STEP and STL files.
 
@@ -144,6 +144,7 @@ What stands between now and a case order. Items are open unless ticked; the reco
     - Against: the cell and board become one unit. Replacing the cell means desoldering a live cell, one wire at a time.
   - **How often a cell needs replacing** (Claude's estimate): one or two charge cycles a year (`docs/HARDWARE.md`), so cycle wear doesn't matter. Age sets the life, typically 4–6 years at room temperature, and visible swelling would be the usual sign.
   - **What option B would change in the case:** the J102 post relief flat and its window into the counterbore exist only for the connector body (decided 2026-11-17 and 2026-11-21, John). The lip gap at 127–134 mm on the −Y side (`LIP_GAPS`) exists only for the leads crossing the board edge. Without the connector, both could go, and the post would get its full wall back. The PCB's lead notch stays on rev 1 and does no harm. On a rev 2 board, J102 could become two plain pads and the notch could go.
+  - **Board 1 (John, 2026-12-16):** leads left full length for now, to see how it works; the remote works on the cell. Whether the extra wire costs radio range hasn't been checked (a group command at distance, cell in the closed case against USB alone).
   - **Still to work out:** which boards get which build (board 1 might keep its connector for bring-up). The case keeps the relief and lip gap either way (above). If any board is soldered directly, add that route to the assembly steps; the model's lead route (over the board to the plug) stays as the case's worst case.
 - [x] **Screw pilots (decided 2026-11-22, John):** 1.8 mm for the board standoffs and the case-screw bosses, from the test piece's three pilot sizes.
 - [x] **Light pipe hole (decided 2026-11-21, John):** the datasheet's 2.92 mm; ream it or use a touch of glue on the first case if the fit is off.
@@ -152,7 +153,7 @@ What stands between now and a case order. Items are open unless ticked; the reco
 - [x] **PCB outline and thickness** against 145.4 × 40.4 × 1.6 mm: the last fit-margin check (Fit margins, below). **Board 1 measures 145.5 × 40.4 × 1.6 mm** (John, 2026-11-26): 0.1 mm long, inside the ±0.1 mm outline tier. With the test print's scale, about 0.45 mm per end and 0.30 mm per side remain (Claude's arithmetic, under Measurements that decide it).
 - [ ] **Battery cell and plug** (Adafruit #1578, delivered 2026-11-24): the cell's size for the ribs, the plug's envelope (`PLUG_L`).
   - **Cell:** 35.5 × 29.4 × 5.0 mm (John, 2026-11-26). It's inside the modelled 36 × 30 × 5.0, so the rib pocket (37 × 31 mm) leaves about 0.75 mm at each end and 0.8 mm each side; the tape pad holds it. Left at the datasheet size so other cells still fit (Claude's recommendation).
-  - **Leads** (John, 2026-11-26, with a photo): about **11 cm** long. They leave at one corner of the end with the protection board (the 29.4 mm end). The cell's label reads PKCELL LP503035, 3.7 V 500 mAh. In the model, the run from the cell's back end through the board notch to J102 is about 3 cm (Claude's estimate), so about 8 cm is extra. Open: shorten the leads or stow the extra.
+  - **Leads** (John, 2026-11-26, with a photo): about **11 cm** long; about 12 cm before the connector by John's later reading (2026-12-16). They leave at one corner of the end with the protection board (the 29.4 mm end). The cell's label reads PKCELL LP503035, 3.7 V 500 mAh. In the model, the run from the cell's back end through the board notch to J102 is about 3 cm (Claude's estimate), so about 8 cm is extra. Open: shorten the leads or stow the extra.
   - **J102** (a loose S2B-PH-K, John, 2026-11-26): 4.8 mm tall and 5.5 mm wide, against the 6.0 and 5.9 modelled (`JST_H` now 4.8; the width stays 5.9, the footprint's). The cell's plug snaps in securely.
   - **Plug** (estimated by Claude from John's side photo of a mated pair, 2026-11-26, scaled by J102's 4.8 mm height): the housing reaches about **2.2 mm** out of J102's mouth, about 4 mm tall, and the wires leave straight out of it, low down. `PLUG_L` is now 3.0, from that estimate plus margin (was a 6.0 guess); `PLUG_H` stays 4.5. A caliper reading would replace the estimate.
 - [x] **M2 screw heads:** **3.2 mm** across, **1.3 mm** tall (measured by John, 2026-11-21; `HEAD_D`, `HEAD_H`), 0.4 mm clear in the 4.0 mm counterbore.
@@ -214,6 +215,10 @@ What to check when the five `case-rev1` cases arrive, in working order. It gathe
 - [ ] **USB-C:** a plug should seat fully, with its housing inside the outside pocket.
 - [ ] **Charge LED:** visible through its 1.6 mm window while charging.
 - [ ] **Battery:** the cell sits between its ribs, and the leads pass through the board notch and the lip gap. Connector or soldered leads is decided board by board at assembly (John).
+- [ ] **Before closing the case for everyday use or unattended charging** (added 2026-12-16; board 1 runs on its cell with the cell loose between the ribs, John): a loose cell can shift and rub, and a pin tip pressing on the pouch is the one route to real damage, which the cell's protection circuit doesn't cover (Claude's assessment).
+  1. **Pin tips:** check that every one under the board is 1.5 mm or less, J102 and D501 above all, since they sit over the cell (the key and SETUP leads already measured 1 mm or less, 2026-11-26).
+  2. **Insulating sheet** (Kapton or fish paper) on the board's underside over the cell, as in the 2026-11-13 battery decision (Decisions table above).
+  3. **Tape the cell down** on its thin (0.2 mm or less) double-sided pad between the ribs, as in Case assembly step 1.
 
 **5. Closing and checking the closed case**
 - [ ] **Key feel:** every key should have no click at rest and a crisp click with no dead zone. Pay most attention to the two keys whose plungers measured 13.3 mm, which may have no play at rest. A press in the middle of UP or DOWN should trigger only that key.

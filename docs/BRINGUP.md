@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-12-16): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-16 12:16): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -182,7 +182,7 @@ What to watch for (proposed):
 | 4 Inputs + indicator | 2026-11-25: all 8 keys and A/B pass; 2026-12-08: D501 lights both colours, swapped (fitted reversed, see below) | A/B position that reads high: knob toward the near (antenna) edge, shown as B. Details below |
 | 5 IR | Partial, 2026-12-08: point-and-press works on all shades | Receiver capture and LED current not measured. Details below |
 | 6 nRF24 | 2026-11-25: `test` passes, `sniff` receives an original remote, group commands move a shade (point-and-press waits for the IR LEDs) | Run before stage 5 and before D501 was fitted. Details below |
-| 7 Battery | | run mA / sleep µA: |
+| 7 Battery | Partial, 2026-12-16 (John): runs the remote on the cell alone; charge LED steady with USB in | Leads left full length. run mA / sleep µA: not yet measured. Details below |
 | 8 In the case | | |
 | User trial | | |
 
@@ -216,6 +216,13 @@ What to watch for (proposed):
 
 **Board 1, stage 7, before fitting J102 (2026-11-26, John):** with a cell plugged into a loose S2B-PH-K, the cell reads 3.96 V, red wire + and black GND. Still to check once J102 is soldered: pin 1 (pad 1) reads + against TP604.
 
+**Board 1, stage 7, on the cell (2026-12-16, John; fw 0.9.16):**
+
+- **Battery leads left at full length** (about 12 cm, John) to see how it works; not shortened.
+- **The remote works on battery power only** (USB unplugged).
+- **USB plugged in with the cell:** the charge LED D101 lights and stays steady.
+- Not yet checked: J102 pin 1 polarity metered on the soldered connector, the board running on through USB plug and unplug, PROG (TP101) charge current, VBAT from `btn` against the meter, the IR LED current on the cell, and the battery current through JP101 (running and asleep). Not yet compared: radio range with the long leads against USB alone.
+
 **Board 1, stage 5, point-and-press (2026-12-08, John; IR LEDs fitted, fw 0.9.14):**
 
 - **Works on all the shades** with the A/B slider on A.
@@ -246,6 +253,10 @@ What to watch for (proposed):
 **Board 1, deep sleep (2026-12-16, John; fw 0.9.16, USB power, no cell):**
 
 - **`sleep now` and wake:** the board went to sleep and woke on UP. The wake line showed about 300 ms after reset. That counts from the app's start, so it leaves out the ROM boot and image check before it; the time from key press to first transmission hasn't been measured. Where the 300 ms in setup goes isn't known yet.
+- **Timing from John's serial log** (11:59, USB in and the cell fitted; host timestamps, a few ms either way):
+  - **Wake on ALL:** ROM banner at 17.495, `Woke … 53 ms after reset` at 17.609: about 115 ms from the chip starting to the firmware holding the key press. Why the first reading was about 300 ms isn't known.
+  - **Idle time:** `Sleeping (idle)` came 2.0 s after boot finished (10.647 to 12.651) and 2.0 s after the group window closed (27.610 to 29.607). The ALL press that woke it opened the window, which ran its full 10 s with a `btn` typed inside it.
+  - **Reset on reconnecting:** the earlier `POWERON_RESET` followed the monitor reconnecting to COM13 after USB came back, the CP2102N auto-reset as expected. It doesn't show whether plugging USB in alone resets a board running on the cell.
 - **Every key wakes it** (all eight, John). Moving the A/B slider doesn't, as designed (GPIO 14 isn't a wake pin; the firmware reads it on each wake).
 - **The waking press sends:** the shade moved on the press that woke the board (John).
 - **Sleeps by itself:** with `sleep on`, left alone, it went to sleep after about 2 s (John).
