@@ -2,7 +2,7 @@
 
 Firmware versions, newest first. The version is `kFwVersion` in [src/main.cpp](src/main.cpp), printed at boot and in `help`; the last number goes up with each improvement to the bring-up firmware. Each entry says what changed and what it was checked with: "built, not yet tried" means nobody has run it on a board or a shade yet. The commit named in each heading holds the details. Rebuilt from the git history on 2026-12-11; terms are in the [README's glossary](README.md#words-used-here).
 
-## 0.9.16 (2026-12-16, uncommitted)
+## 0.9.16 (2026-12-16, `17d03ae`)
 
 - Deep sleep on the handheld PCB. With `sleep on` (kept in flash; off by default on a new board during development, for cleaner debug output: decided 2026-12-16, John) the board goes into deep sleep after 2 s with nothing to send or show (`sleep idle <ms>` changes it; 2 s for now, decided 2026-12-16, John). Before sleeping it turns the LED off, holds the IR drive low and powers the nRF24 down. Any of the eight keys wakes it (ext1). The key that woke it acts as a press, even a tap that's over before the firmware starts, and a wake skips the boot delay and help text. `sleep now` sleeps at once, for testing.
 - New in `lib/hdcore`: `sleep_policy.h` (the idle timer and the wake-pin mask) and `Keypad::wake()`. New in `src/rf_tools`: `rf::powerDown()`.
