@@ -23,7 +23,7 @@ What the prototypes actually cost to get into hand, per board and per case. Upda
 | 2026-11-13 | DigiKey | Key switches TS02-66-130-BK-160-SCR-D ×100 | $10.33 | $8.49 | $3.27 | $22.09 | Board batch (5) |
 | 2026-11-13 | JLC3DP | Enclosure test piece (7 parts) | $10.79 | $31.65 | $23.08 | $65.52 | Development (case) |
 
-The saddle slider order (placed 2026-12-12, John): $5.35 each on Xometry's Fastest option, made in the USA, with free shipping. The $1.08 is the order total less the parts, taken to be sales tax. Standard was quoted at $6.26 for two (by Dec 21), and one in MJF grey at $23.87 (by Dec 23). Not yet arrived.
+The saddle slider order (placed 2026-12-12, John): $5.35 each on Xometry's Fastest option, made in the USA, with free shipping. The $1.08 is the order total less the parts, taken to be sales tax. Standard was quoted at $6.26 for two (by Dec 21), and one in MJF grey at $23.87 (by Dec 23). **Arrived 2026-12-16** (John), the promised date; no further charges were reported, so the row stands as the order total.
 
 The case order (placed and paid 2026-11-26, John): MJF PA12-HP, 3-day build. The merchandise is the top shell $40.05 and the bottom shell $43.90 for five each; the black dye came with the Black colour at $0.00. The seven caps and the slider cost $4.75 each for five, so every small part sits at the $0.95 minimum per piece. Its duties and tax are customs $48.78, disbursement fee $4.44 and sales tax $12.23. Shipping is UPS Express Saver (DDP), so the duties were paid at checkout. **Arrived 2026-12-07 with no further charges** (John), so the row is final (unlike the test piece, which drew a duty bill on arrival).
 

@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-12-16 12:16): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-17): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -261,6 +261,7 @@ What to watch for (proposed):
 - **The waking press sends:** the shade moved on the press that woke the board (John).
 - **Sleeps by itself:** with `sleep on`, left alone, it went to sleep after about 2 s (John).
 - **Wake delay not noticeable:** the wake is fast enough that a press from sleep feels no different from a board that doesn't sleep (John).
+- **A second cycle (serial log from John, 2026-12-17; fw 0.9.16, `sleep on`):** woke on UP, the wake line 53 ms after reset (about 300 ms on 2026-12-16). The ROM boot lines are in this log: about 108 ms from the ROM's first line to the wake line, by the monitor's timestamps, which are only as precise as the USB serial buffering. The press sent 1 RF step (183 wake packets) and **0 IR steps**, 51 ms in all; `Sleeping (idle)` followed 2.0 s later. Board 2's UP press the same day sent 1 RF and 1 IR step (103 ms). A step only runs while the key is held, so this tap was released during the first 50 ms RF step (Claude's reading of `tx_scheduler.h` and `runStep` in `src/main.cpp`). **A tap shorter than about 50 ms sends no IR at all**, which matters for point-and-press on a sleeping shade (the wake-delay question under the first user trial).
 - Still to check: pin levels while asleep (CSN high, CE low, IR drive low), and the time from key press to first transmission. Sleep current needs the cell (stage 7).
 
 ### Board 2
@@ -283,3 +284,25 @@ What to watch for (proposed):
 - **IR (John, 2026-12-09):** both IR LEDs fitted; point-and-press up and down work well with the A/B slider on A. LED current and the receiver capture are still to do, as on board 1.
 - **D501 fitted correctly the first time:** the colours are right without `led swap`, so board 2 doesn't need it. The lead order used wasn't recorded here; it confirms that D501 can be fitted so the colours come out right.
 - **Indicator brightness (John, 2026-12-09):** looks good in both red and green modes, on boards 1 and 2.
+- **Firmware 0.9.16 and sleep (2026-12-17):** flashed on COM10 from `main` (upload hash verified). John reports it working well, and set `sleep on`. Board 1 has 0.9.16 with `sleep on` too (John, 2026-12-17), so both boards now run with sleep on. Board 2's sleep and wake haven't been tried in the ways board 1's were (2026-12-16).
+
+- **Board 2, one sleep cycle (serial log from John, 2026-12-17; fw 0.9.16, USB power, no cell fitted):** woke on UP, with the wake line 33 ms after reset (board 1 showed about 300 ms on 2026-12-16; both count from the app's start, not the key press). The UP press went out at once: 1 RF step (182 wake packets) and 1 IR step, 103 ms in all, worst step overrun 2 ms. `btn` read no keys held and A/B=A. `Sleeping (idle)` followed 2.0 s after the `btn` command's output (41.108 to 43.106). `btn` gave VBAT about 4276 mV with no cell fitted; with no battery that is presumably the charger's output, not a cell voltage (Claude's reading, not checked). Still to try on board 2: the other keys as wake sources.
+
+### Board 3
+
+| Stage | Result | Notes |
+|---|---|---|
+| 1–2 Unpowered, first power-up | Not done | Assembled except the battery (John, 2026-12-17), then plugged into the PC and flashed without the stage 1 checks or a current-limited supply |
+| 3 Serial + flash | Flashed, 2026-12-17 | COM14. fw 0.9.16 through auto-reset with no buttons pressed; ESP32-D0WD-V3 rev 3.1; every write hash verified. Boot printed the 0.9.16 banner and help (serial log from John, 2026-12-17) |
+| 4 Inputs + indicator | Pass, 2026-12-17 | Serial log (John): UP, DOWN, ALL and 1–4 each printed their `Key` line, and the 10 s group window closed as expected. `btn` (2026-12-17): every key 0 at rest; the A/B slider reads A, then B after moving it; VBAT about 4358 mV with no cell (the charger's output). SETUP (John, 2026-12-17): pressing it made D501 flash green, the setup mode's blink; first time that blink has been seen on any board. `btn` with SETUP held: SETUP=1 and every other key 0. `led r` lights red (John). With the green blink, D501 shows both colours correctly, so board 3 doesn't need `led swap`. The slider reads A toward the BOOT edge (John), as on boards 1 and 2 |
+| 5 IR | Partial, 2026-12-17 (John): point-and-press moves all shades | On a USB power bank. Receiver capture and LED current not measured |
+| 6 nRF24 | Pass with a second module, 2026-12-17 | The first module failed `test`, even reseated; a second from John's stock passes. With a known paired ID set by John, group commands move all shades. Not yet run: `sniff`. Details below |
+| 7 Battery | | |
+| 8 In the case | | |
+
+**Board 3, nRF24 (2026-12-17, John):**
+
+- **First module:** fitted in J401. At boot and on every arrow press: `nRF24 not responding`. Reseated (John): `test` still failed.
+- **Second module, from John's stock:** `test` passes, with `isChipConnected` ok, `isPVariant` yes, 0 errors in 402 channel/PA read-backs and 0 errors at 1 Mbps, 2 Mbps and 250 kbps. The same socket and board work with another module, so the first module is the likely fault (Claude's reading; that module hasn't been tried on another board).
+- **Arrow presses afterwards (red mode, channel A):** UP sent 5 RF steps (920 wake packets) and 4 IR steps in 462 ms; DOWN 4 RF and 3 IR in 359 ms; UP again 4 RF and 3 IR in 357 ms; worst step overrun 2 ms. That shows the steps ran, not that a shade or receiver got them.
+- **On the shades (John, 2026-12-17):** on a USB power bank, with the remote ID changed to a known paired one (as on boards 1 and 2; the ID stays out of this repo), all shades moved both by point-and-press (IR, red mode) and by group commands (RF).

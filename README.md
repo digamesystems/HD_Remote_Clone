@@ -16,7 +16,7 @@ A DIY replacement for the handheld remote used with Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas", "Platinum" and "PowerView" are their trademarks and are used here only to say what this works with.
 
-**TL;DR** (summary checked 2026-12-16)
+**TL;DR** (summary checked 2026-12-17)
 
 - **What it is:** a DIY replacement for the handheld remote of Hunter Douglas **Platinum Technology** shades (the 2013-era system, before PowerView), built on an ESP32 with an IR LED and an nRF24 2.4 GHz radio.
 - **What it does:** everything the original remote does. It moves one shade by point-and-press (IR, with the RF wake a sleeping shade needs), moves groups by radio, and pairs with shades under its own remote ID, so no original remote is needed. It can also send absolute positions, which the original handheld can't.
@@ -95,7 +95,7 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 ## Next steps
 
 1. **Finish bring-up on boards 1 and 2:** battery power and charging (stage 7), the board in its case (stage 8), and the IR LED current. Log in [BRINGUP.md](docs/BRINGUP.md).
-2. **Handheld firmware:** the indicator's LED patterns and low-battery handling; then try the setup-mode blink, which is written but untested ([FIRMWARE.md](docs/FIRMWARE.md)).
+2. **Handheld firmware:** the indicator's LED patterns and low-battery handling; the setup-mode blink is seen on board 3 (John, 2026-12-17), and pairing from the keys is still to try ([FIRMWARE.md](docs/FIRMWARE.md)).
 3. **The A/B slider:** compare the proposed saddle slider (branch `slider-saddle`) with the current one, which can slip off its switch ([enclosure README](hardware/enclosure/README.md)).
 4. **First user trial:** a non-developer in the household uses a finished handheld every day ([BRINGUP.md](docs/BRINGUP.md#after-bring-up-first-user-trial)).
 5. **Open protocol questions:** how a channel-B shade treats group commands, the shade's receptive window after a wake, and the weak remote's extra tail ([RESEARCH.md](docs/RESEARCH.md)).
