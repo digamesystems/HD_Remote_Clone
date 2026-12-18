@@ -1,6 +1,6 @@
 # Hunter Douglas Platinum remote replacement
 
-A DIY replacement for a Hunter Douglas **Platinum Technology** remote (manual © 2013, pre-PowerView): ESP32 + nRF24 + IR, PlatformIO, Arduino framework. The breadboard clone already does everything the original remote does (point-and-press, group commands, pairing under its own ID, absolute position). Current phase: handheld PCB rev 1 bring-up (5 boards ordered 2026-11-17, arrived 2026-11-25, tag `hw-rev1`; boards 1 and 2 brought up so far) and the handheld firmware.
+A DIY replacement for a Hunter Douglas **Platinum Technology** remote (manual © 2013, pre-PowerView): ESP32 + nRF24 + IR, PlatformIO, Arduino framework. The breadboard clone already does everything the original remote does (point-and-press, group commands, pairing under its own ID, absolute position). Current phase: handheld PCB rev 1 bring-up (5 boards ordered 2026-11-17, arrived 2026-11-25, tag `hw-rev1`; which boards are up: `docs/BRINGUP.md`) and the handheld firmware.
 
 This file holds rules and stable facts only. Status, results and plans live in the docs (see **Where things live**); read the relevant doc before working in an area, and record new findings there, not here.
 

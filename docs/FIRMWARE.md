@@ -1,6 +1,6 @@
 # Firmware and pin map
 
-> **TL;DR** (summary checked 2026-12-17): one PlatformIO codebase with a serial menu (type `help`). The default build is for the breadboard DevKitC; `pio run -e handheld` builds for the handheld PCB. Pins for both are in [`include/pins.h`](../include/pins.h).
+> **TL;DR** (summary checked 2026-12-18): one PlatformIO codebase with a serial menu (type `help`). The default build is for the breadboard DevKitC; `pio run -e handheld` builds for the handheld PCB. Pins for both are in [`include/pins.h`](../include/pins.h).
 
 One PlatformIO codebase runs on **two hardware targets**. Which one you get depends on the build environment you pick.
 
@@ -49,7 +49,7 @@ PlatformIO + Arduino framework. Libraries: [IRremoteESP8266](https://github.com/
 ```
 pio run -t upload         # breadboard (esp32dev)
 pio device monitor        # 115200 baud
-pio run -e handheld       # handheld PCB profile (runs on rev 1 boards 1 and 2)
+pio run -e handheld       # handheld PCB profile (runs on the rev 1 boards)
 ```
 
 The firmware version is shown at boot and in `help`. Type `help` in the monitor. Sending any line stops a running capture, scan or sniff, except a `#` comment.

@@ -12,6 +12,7 @@ If you want to reuse what this project learned about the Platinum protocols in o
 | `run_tracker`, `dup_filter` | Sniffer helpers: collapse a stream of identical packets into runs, and suppress one-off noise | `test_native_rf` |
 | `handheld` | The remote's key logic as a state machine: debounced key presses in; what to transmit (red-mode wake and IR, group frames, release tail, setup frames) and what the indicator shows, out | `test_native_handheld` |
 | `keypad` | Debounces the handheld PCB's eight keys (the arrows, groups 1–4, ALL and SETUP), feeding `handheld` | `test_native_handheld` |
+| `sleep_policy` | When the handheld may go into deep sleep: an idle timer that runs while the board is quiet (nothing to send or show, no key held), and the mask of keys that wake it. The firmware does the sleeping itself | `test_native_handheld` |
 | `tx_scheduler` | Turns `handheld`'s output into short RF and IR steps, so a release, the 5 s cap or a new key takes effect within one step | `test_native_tx` |
 | `parse`, `key_parser`, `hold_tracker` | Serial console helpers: split a command line, pick arrow keys out of terminal escape sequences, and infer a key's release from its repeats | `test_native_parse` |
 

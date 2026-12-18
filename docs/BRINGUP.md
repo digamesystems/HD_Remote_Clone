@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-12-17): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-18): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -296,13 +296,14 @@ What to watch for (proposed):
 | 3 Serial + flash | Flashed, 2026-12-17 | COM14. fw 0.9.16 through auto-reset with no buttons pressed; ESP32-D0WD-V3 rev 3.1; every write hash verified. Boot printed the 0.9.16 banner and help (serial log from John, 2026-12-17) |
 | 4 Inputs + indicator | Pass, 2026-12-17 | Serial log (John): UP, DOWN, ALL and 1–4 each printed their `Key` line, and the 10 s group window closed as expected. `btn` (2026-12-17): every key 0 at rest; the A/B slider reads A, then B after moving it; VBAT about 4358 mV with no cell (the charger's output). SETUP (John, 2026-12-17): pressing it made D501 flash green, the setup mode's blink; first time that blink has been seen on any board. `btn` with SETUP held: SETUP=1 and every other key 0. `led r` lights red (John). With the green blink, D501 shows both colours correctly, so board 3 doesn't need `led swap`. The slider reads A toward the BOOT edge (John), as on boards 1 and 2 |
 | 5 IR | Partial, 2026-12-17 (John): point-and-press moves all shades | On a USB power bank. Receiver capture and LED current not measured |
-| 6 nRF24 | Pass with a second module, 2026-12-17 | The first module failed `test`, even reseated; a second from John's stock passes. With a known paired ID set by John, group commands move all shades. Not yet run: `sniff`. Details below |
-| 7 Battery | | |
+| 6 nRF24 | Pass with a second module, 2026-12-17 | The first module failed `test`, even reseated, and was discarded (John, 2026-12-18); a second, from the same hiBCTR 10-pack (John, 2026-12-18), passes. With a known paired ID set by John, group commands move all shades. Not yet run: `sniff`. Details below |
+| 7 Battery | Partial, 2026-12-18 (John) | On its cell with sleep on for well over a day, and the cell didn't run down (John's observation). Not yet: charging, VBAT against the meter, battery current through JP101 |
 | 8 In the case | | |
 
 **Board 3, nRF24 (2026-12-17, John):**
 
 - **First module:** fitted in J401. At boot and on every arrow press: `nRF24 not responding`. Reseated (John): `test` still failed.
-- **Second module, from John's stock:** `test` passes, with `isChipConnected` ok, `isPVariant` yes, 0 errors in 402 channel/PA read-backs and 0 errors at 1 Mbps, 2 Mbps and 250 kbps. The same socket and board work with another module, so the first module is the likely fault (Claude's reading; that module hasn't been tried on another board).
+- **Second module, from the same hiBCTR 10-pack (John, 2026-12-18):** `test` passes, with `isChipConnected` ok, `isPVariant` yes, 0 errors in 402 channel/PA read-backs and 0 errors at 1 Mbps, 2 Mbps and 250 kbps. The same socket and board work with another module, so the first module is the likely fault (Claude's reading; that module wasn't tried on another board, and John discarded it, 2026-12-18).
 - **Arrow presses afterwards (red mode, channel A):** UP sent 5 RF steps (920 wake packets) and 4 IR steps in 462 ms; DOWN 4 RF and 3 IR in 359 ms; UP again 4 RF and 3 IR in 357 ms; worst step overrun 2 ms. That shows the steps ran, not that a shade or receiver got them.
 - **On the shades (John, 2026-12-17):** on a USB power bank, with the remote ID changed to a known paired one (as on boards 1 and 2; the ID stays out of this repo), all shades moved both by point-and-press (IR, red mode) and by group commands (RF).
+- **Sleep (2026-12-17):** `sleep on` set over serial; the board replied `Deep sleep: on, after 2000 ms quiet (saved on this board)`. Sleeping and waking verified over serial (John, 2026-12-18), and the board then ran on its cell for well over a day with sleep on without the cell running down (John). Sleep current not measured.

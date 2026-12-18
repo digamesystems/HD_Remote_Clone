@@ -16,7 +16,7 @@ A DIY replacement for the handheld remote used with Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas", "Platinum" and "PowerView" are their trademarks and are used here only to say what this works with.
 
-**TL;DR** (summary checked 2026-12-17)
+**TL;DR** (summary checked 2026-12-18)
 
 - **What it is:** a DIY replacement for the handheld remote of Hunter Douglas **Platinum Technology** shades (the 2013-era system, before PowerView), built on an ESP32 with an IR LED and an nRF24 2.4 GHz radio.
 - **What it does:** everything the original remote does. It moves one shade by point-and-press (IR, with the RF wake a sleeping shade needs), moves groups by radio, and pairs with shades under its own remote ID, so no original remote is needed. It can also send absolute positions, which the original handheld can't.
@@ -74,7 +74,7 @@ Some files are specific to the maintainer's setup. [CLAUDE.md](CLAUDE.md) holds 
 ```
 pio run -t upload         # breadboard (esp32dev)
 pio device monitor        # 115200 baud, then type help
-pio run -e handheld       # handheld PCB profile (runs on rev 1 boards 1 and 2)
+pio run -e handheld       # handheld PCB profile (runs on the rev 1 boards)
 pio test -e native        # host unit tests, no hardware
 ```
 
@@ -87,16 +87,16 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | IR protocol | ✅ decoded: 4-bit codes, channels A and B (2026-11-07 and 08). [IR_PROTOCOL.md](docs/IR_PROTOCOL.md) |
 | RF protocol | ✅ air settings confirmed by sniffing both remotes (2026-11-11); wake, group, setup and position frames. [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
 | Breadboard clone | ✅ moves shades with no original remote: point-and-press with its own wake and group commands (2026-11-11), pairing under its own ID (2026-11-12), absolute position (experimental, 2026-11-18) |
-| Handheld PCB, rev 1 | ⏳ five boards received 2026-11-25. On boards 1 and 2 the board's own keys move shades by group and by point-and-press (2026-12-08, 2026-12-09). Not yet tested: battery, IR LED current. [BRINGUP.md](docs/BRINGUP.md) |
-| Handheld firmware | ⏳ the key logic is host-tested and runs on the PCB. Deep sleep (fw 0.9.16) sleeps and wakes on board 1 (John, 2026-12-16; sleep current not yet measured). Not yet written: LED patterns, low-battery handling. [CHANGELOG.md](CHANGELOG.md) |
-| Case | ⏳ five printed cases arrived 2026-12-07; on first fit the A/B slider works but is fussy, and a saddle slider is proposed. [enclosure README](hardware/enclosure/README.md) |
-| nRF24 modules | ⏳ 3 of a 10-pack pass `test`; the rest untested |
+| Handheld PCB, rev 1 | ⏳ five boards received 2026-11-25. On boards 1, 2 and 3 the board's own keys move shades by group and by point-and-press (2026-12-08, 2026-12-09, 2026-12-17). Boards 1 and 3 run on their cells (John, 2026-12-16 and 2026-12-18). Not yet measured: charging, battery and sleep current, IR LED current. [BRINGUP.md](docs/BRINGUP.md) |
+| Handheld firmware | ⏳ the key logic is host-tested and runs on the PCB. Deep sleep (fw 0.9.16) sleeps and wakes on boards 1, 2 and 3 (John, 2026-12-16 to 2026-12-18); board 3 ran for well over a day on its cell with sleep on without running it down (John, 2026-12-18). Sleep current not yet measured. Not yet written: LED patterns, low-battery handling. [CHANGELOG.md](CHANGELOG.md) |
+| Case | ⏳ five printed cases arrived 2026-12-07. The first A/B slider was fussy, so a saddle slider replaced it (adopted 2026-12-18, John): printed saddles work in boards 1, 2 and 3 (John, 2026-12-18). [enclosure README](hardware/enclosure/README.md) |
+| nRF24 modules | ⏳ 4 of the 5 tested from a 10-pack pass `test` (in boards 1–3, and the breadboard now used for hd-shade-bridge); the one that failed was discarded (John, 2026-12-18); 5 untested |
 
 ## Next steps
 
-1. **Finish bring-up on boards 1 and 2:** battery power and charging (stage 7), the board in its case (stage 8), and the IR LED current. Log in [BRINGUP.md](docs/BRINGUP.md).
+1. **Finish bring-up on boards 1–3:** charging and battery current (stage 7), the board in its case (stage 8), and the IR LED current. Log in [BRINGUP.md](docs/BRINGUP.md).
 2. **Handheld firmware:** the indicator's LED patterns and low-battery handling; the setup-mode blink is seen on board 3 (John, 2026-12-17), and pairing from the keys is still to try ([FIRMWARE.md](docs/FIRMWARE.md)).
-3. **The A/B slider:** compare the proposed saddle slider (branch `slider-saddle`) with the current one, which can slip off its switch ([enclosure README](hardware/enclosure/README.md)).
+3. **The A/B slider's slot:** try a slightly wider slot in the top shell, perhaps first by filing a spare shell (John's idea, 2026-12-18; [enclosure README](hardware/enclosure/README.md)).
 4. **First user trial:** a non-developer in the household uses a finished handheld every day ([BRINGUP.md](docs/BRINGUP.md#after-bring-up-first-user-trial)).
 5. **Open protocol questions:** how a channel-B shade treats group commands, the shade's receptive window after a wake, and the weak remote's extra tail ([RESEARCH.md](docs/RESEARCH.md)).
 

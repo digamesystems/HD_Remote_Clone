@@ -9,6 +9,8 @@ Firmware versions, newest first. The version is `kFwVersion` in [src/main.cpp](s
 
 Evidence: host tests 117/117, nine of them new (2026-12-16). On board 1 (John, 2026-12-16, USB power): `sleep now` put it to sleep, and each of the eight keys woke it; the A/B slider does not, as designed. The wake line read about 300 ms after reset. The shade moved on the press that woke the board, and with `sleep on` the board slept by itself about 2 s after being left alone. Not yet measured: sleep current (needs the cell), pin levels while asleep, press-to-transmit time. Not covered: the sleep current (needs the cell and JP101, stage 7), the TX0 pull-up leak, and low-battery handling (not written).
 
+Later evidence: board 2 slept and woke in John's serial log (2026-12-17). On board 3, John verified sleeping and waking over serial, then ran it for well over a day on its cell with sleep on without the cell running down (John, 2026-12-18). Sleep current still not measured.
+
 ## 0.9.15 (2026-12-08, `fae0b30`)
 
 - `led swap on|off`, kept in flash, exchanges the indicator's red and green for a board whose D501 was fitted with its outer leads reversed. Used on board 1 only (decided 2026-12-08, John); boards built to the schematic leave it off.
