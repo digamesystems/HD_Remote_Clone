@@ -16,7 +16,7 @@ A DIY replacement for the handheld remote used with Hunter Douglas **Platinum Te
 
 > Personal hobby project. Not affiliated with or endorsed by Hunter Douglas. "Hunter Douglas", "Platinum" and "PowerView" are their trademarks and are used here only to say what this works with.
 
-**TL;DR** (summary checked 2026-12-18)
+**TL;DR** (summary checked 2026-12-18 11:31)
 
 - **What it is:** a DIY replacement for the handheld remote of Hunter Douglas **Platinum Technology** shades (the 2013-era system, before PowerView), built on an ESP32 with an IR LED and an nRF24 2.4 GHz radio.
 - **What it does:** everything the original remote does. It moves one shade by point-and-press (IR, with the RF wake a sleeping shade needs), moves groups by radio, and pairs with shades under its own remote ID, so no original remote is needed. It can also send absolute positions, which the original handheld can't.
@@ -87,7 +87,7 @@ Commands and pin map: [docs/FIRMWARE.md](docs/FIRMWARE.md).
 | IR protocol | ✅ decoded: 4-bit codes, channels A and B (2026-11-07 and 08). [IR_PROTOCOL.md](docs/IR_PROTOCOL.md) |
 | RF protocol | ✅ air settings confirmed by sniffing both remotes (2026-11-11); wake, group, setup and position frames. [RF_PROTOCOL.md](docs/RF_PROTOCOL.md) |
 | Breadboard clone | ✅ moves shades with no original remote: point-and-press with its own wake and group commands (2026-11-11), pairing under its own ID (2026-11-12), absolute position (experimental, 2026-11-18) |
-| Handheld PCB, rev 1 | ⏳ five boards received 2026-11-25. On boards 1, 2 and 3 the board's own keys move shades by group and by point-and-press (2026-12-08, 2026-12-09, 2026-12-17). Boards 1 and 3 run on their cells (John, 2026-12-16 and 2026-12-18). Not yet measured: charging, battery and sleep current, IR LED current. [BRINGUP.md](docs/BRINGUP.md) |
+| Handheld PCB, rev 1 | ⏳ five boards received 2026-11-25. On boards 1, 2 and 3 the board's own keys move shades by group and by point-and-press (2026-12-08, 2026-12-09, 2026-12-17). All three run on their cells (John, 2026-12-16 to 2026-12-18). Not yet measured: charging, battery and sleep current, IR LED current. [BRINGUP.md](docs/BRINGUP.md) |
 | Handheld firmware | ⏳ the key logic is host-tested and runs on the PCB. Deep sleep (fw 0.9.16) sleeps and wakes on boards 1, 2 and 3 (John, 2026-12-16 to 2026-12-18); board 3 ran for well over a day on its cell with sleep on without running it down (John, 2026-12-18). Sleep current not yet measured. Not yet written: LED patterns, low-battery handling. [CHANGELOG.md](CHANGELOG.md) |
 | Case | ⏳ five printed cases arrived 2026-12-07. The first A/B slider was fussy, so a saddle slider replaced it (adopted 2026-12-18, John): printed saddles work in boards 1, 2 and 3 (John, 2026-12-18). [enclosure README](hardware/enclosure/README.md) |
 | nRF24 modules | ⏳ 4 of the 5 tested from a 10-pack pass `test` (in boards 1–3, and the breadboard now used for hd-shade-bridge); the one that failed was discarded (John, 2026-12-18); 5 untested |

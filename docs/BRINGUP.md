@@ -1,6 +1,6 @@
 # Handheld board bring-up plan (rev 1)
 
-> **TL;DR** (summary checked 2026-12-18): first power-up of a rev 1 board in eight stages:
+> **TL;DR** (summary checked 2026-12-18 11:31): first power-up of a rev 1 board in eight stages:
 > 1. unpowered checks
 > 2. USB power with a current limit
 > 3. serial and flashing
@@ -273,7 +273,7 @@ What to watch for (proposed):
 | 4 Inputs + indicator | Pass, 2026-12-09 (John) | `btn` checks pass; D501 shows the right colours with `led swap` off |
 | 5 IR | Partial, 2026-12-09 (John): both LEDs fitted; point-and-press up/down works well with the slider on A | LED current (TP301/TP302) not measured |
 | 6 nRF24 | Pass, 2026-12-09 (John) | `test` passes; with a borrowed ID, group select and up/down work |
-| 7 Battery | Not started | J102 and the cell are left unfitted on both boards for now (John, 2026-12-09) |
+| 7 Battery | Partial, 2026-12-18 (John): cell installed, the board runs on it | Earlier, J102 and the cell were left unfitted (John, 2026-12-09). Not yet: charging, VBAT against the meter, battery current through JP101 |
 | 8 In the case | | |
 
 **Board 2, stages 3, 4 and 6 (2026-12-08 and 2026-12-09):**
